@@ -1,0 +1,299 @@
+// 数据库API封装
+import {supabase} from '@/client/supabase'
+import type {
+  AwardCatalog,
+  Class,
+  CollectiveActivity,
+  ComprehensiveScore,
+  Grade,
+  HonorAward,
+  MoralEvaluation,
+  Profile,
+  SocialWork
+} from './types'
+
+// ============ 用户相关 ============
+export async function getCurrentUser(): Promise<Profile | null> {
+  const {
+    data: {user}
+  } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const {data} = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
+
+  return data
+}
+
+export async function updateProfile(userId: string, updates: Partial<Profile>): Promise<boolean> {
+  const {error} = await supabase.from('profiles').update(updates).eq('id', userId)
+
+  return !error
+}
+
+export async function getAllProfiles(): Promise<Profile[]> {
+  const {data} = await supabase.from('profiles').select('*').order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+// ============ 班级相关 ============
+export async function getAllClasses(): Promise<Class[]> {
+  const {data} = await supabase.from('classes').select('*').order('name', {ascending: true})
+
+  return Array.isArray(data) ? data : []
+}
+
+export async function getClassById(classId: string): Promise<Class | null> {
+  const {data} = await supabase.from('classes').select('*').eq('id', classId).maybeSingle()
+
+  return data
+}
+
+export async function getClassStudents(classId: string): Promise<Profile[]> {
+  const {data} = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('class_id', classId)
+    .order('student_id', {ascending: true})
+
+  return Array.isArray(data) ? data : []
+}
+
+// ============ 集体活动相关 ============
+export async function getCollectiveActivities(userId: string): Promise<CollectiveActivity[]> {
+  const {data} = await supabase
+    .from('collective_activities')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+export async function createCollectiveActivity(
+  activity: Omit<CollectiveActivity, 'id' | 'created_at'>
+): Promise<CollectiveActivity | null> {
+  const {data} = await supabase.from('collective_activities').insert(activity).select().maybeSingle()
+
+  return data
+}
+
+export async function updateCollectiveActivity(id: string, updates: Partial<CollectiveActivity>): Promise<boolean> {
+  const {error} = await supabase.from('collective_activities').update(updates).eq('id', id)
+
+  return !error
+}
+
+export async function getPendingCollectiveActivities(classId: string): Promise<CollectiveActivity[]> {
+  const {data} = await supabase
+    .from('collective_activities')
+    .select('*, profiles!inner(class_id)')
+    .eq('status', 'pending')
+    .eq('profiles.class_id', classId)
+    .order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+// ============ 社会工作相关 ============
+export async function getSocialWork(userId: string): Promise<SocialWork[]> {
+  const {data} = await supabase
+    .from('social_work')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+export async function createSocialWork(work: Omit<SocialWork, 'id' | 'created_at'>): Promise<SocialWork | null> {
+  const {data} = await supabase.from('social_work').insert(work).select().maybeSingle()
+
+  return data
+}
+
+export async function updateSocialWork(id: string, updates: Partial<SocialWork>): Promise<boolean> {
+  const {error} = await supabase.from('social_work').update(updates).eq('id', id)
+
+  return !error
+}
+
+// ============ 荣誉获奖相关 ============
+export async function getHonorAwards(userId: string): Promise<HonorAward[]> {
+  const {data} = await supabase
+    .from('honors_awards')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+export async function createHonorAward(award: Omit<HonorAward, 'id' | 'created_at'>): Promise<HonorAward | null> {
+  const {data} = await supabase.from('honors_awards').insert(award).select().maybeSingle()
+
+  return data
+}
+
+export async function updateHonorAward(id: string, updates: Partial<HonorAward>): Promise<boolean> {
+  const {error} = await supabase.from('honors_awards').update(updates).eq('id', id)
+
+  return !error
+}
+
+export async function getPendingHonorAwards(): Promise<HonorAward[]> {
+  const {data} = await supabase
+    .from('honors_awards')
+    .select('*')
+    .eq('status', 'pending')
+    .order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+// ============ 德育评价相关 ============
+export async function getMoralEvaluations(userId: string, semester: string): Promise<MoralEvaluation[]> {
+  const {data} = await supabase
+    .from('moral_evaluations')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('semester', semester)
+    .order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+export async function createMoralEvaluation(
+  evaluation: Omit<MoralEvaluation, 'id' | 'created_at'>
+): Promise<MoralEvaluation | null> {
+  const {data} = await supabase.from('moral_evaluations').insert(evaluation).select().maybeSingle()
+
+  return data
+}
+
+export async function getSelfEvaluation(userId: string, semester: string): Promise<MoralEvaluation | null> {
+  const {data} = await supabase
+    .from('moral_evaluations')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('semester', semester)
+    .eq('is_self_evaluation', true)
+    .maybeSingle()
+
+  return data
+}
+
+export async function getClassMoralEvaluations(classId: string, semester: string): Promise<MoralEvaluation[]> {
+  const {data} = await supabase
+    .from('moral_evaluations')
+    .select('*, profiles!inner(class_id)')
+    .eq('profiles.class_id', classId)
+    .eq('semester', semester)
+    .order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+// ============ 成绩相关 ============
+export async function getGrades(userId: string): Promise<Grade[]> {
+  const {data} = await supabase.from('grades').select('*').eq('user_id', userId).order('semester', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+export async function createGrade(grade: Omit<Grade, 'id' | 'created_at'>): Promise<Grade | null> {
+  const {data} = await supabase.from('grades').insert(grade).select().maybeSingle()
+
+  return data
+}
+
+export async function batchCreateGrades(grades: Omit<Grade, 'id' | 'created_at'>[]): Promise<boolean> {
+  const {error} = await supabase.from('grades').insert(grades)
+
+  return !error
+}
+
+// ============ 奖项名录相关 ============
+export async function getAwardCatalog(): Promise<AwardCatalog[]> {
+  const {data} = await supabase.from('award_catalog').select('*').order('award_category', {ascending: true})
+
+  return Array.isArray(data) ? data : []
+}
+
+export async function createAwardCatalog(award: Omit<AwardCatalog, 'id' | 'created_at'>): Promise<AwardCatalog | null> {
+  const {data} = await supabase.from('award_catalog').insert(award).select().maybeSingle()
+
+  return data
+}
+
+export async function batchCreateAwardCatalog(awards: Omit<AwardCatalog, 'id' | 'created_at'>[]): Promise<boolean> {
+  const {error} = await supabase.from('award_catalog').insert(awards)
+
+  return !error
+}
+
+// ============ 综测计算相关 ============
+export async function calculateComprehensiveScore(userId: string, semester: string): Promise<ComprehensiveScore> {
+  // 获取集体活动分数
+  const activities = await getCollectiveActivities(userId)
+  const approvedActivities = activities.filter((a) => a.status === 'approved' && a.semester === semester)
+  const collectiveActivityScore = Math.min(
+    approvedActivities.reduce((sum, a) => sum + a.score, 0),
+    5
+  )
+
+  // 获取社会工作分数
+  const socialWorks = await getSocialWork(userId)
+  const approvedSocialWorks = socialWorks.filter((w) => w.status === 'approved')
+  const socialWorkScore = Math.min(
+    approvedSocialWorks.reduce((sum, w) => sum + w.score, 0),
+    2
+  )
+
+  // 获取荣誉获奖分数
+  const awards = await getHonorAwards(userId)
+  const approvedAwards = awards.filter((a) => a.status === 'approved')
+  const honorAwardScore = Math.min(
+    approvedAwards.reduce((sum, a) => sum + a.score, 0),
+    8
+  )
+
+  // 计算操行成绩
+  const qualityScore = collectiveActivityScore + socialWorkScore + honorAwardScore
+  const conductScore = Math.min(qualityScore / 2, 10)
+
+  // 获取德育评价
+  const moralEvals = await getMoralEvaluations(userId, semester)
+  const moralScore =
+    moralEvals.length > 0 ? moralEvals.reduce((sum, e) => sum + e.score, 0) / moralEvals.length / 10 : 0
+
+  // 获取智育成绩
+  const grades = await getGrades(userId)
+  const semesterGrades = grades.filter((g) => g.semester === semester)
+  let intellectualScore = 0
+  if (semesterGrades.length > 0) {
+    const totalCredits = semesterGrades.reduce((sum, g) => sum + g.credit, 0)
+    const weightedScore = semesterGrades.reduce((sum, g) => sum + g.score * g.credit, 0)
+    intellectualScore = totalCredits > 0 ? (weightedScore / totalCredits / 100) * 70 : 0
+  }
+
+  // 获取体育成绩
+  const peGrades = grades.filter((g) => g.course_type === 'pe' && g.semester === semester)
+  const physicalScore =
+    peGrades.length > 0 ? (peGrades.reduce((sum, g) => sum + g.score, 0) / peGrades.length / 100) * 10 : 0
+
+  // 计算总分
+  const totalScore = moralScore + conductScore + intellectualScore + physicalScore
+
+  return {
+    userId,
+    moralScore,
+    conductScore,
+    intellectualScore,
+    physicalScore,
+    totalScore,
+    collectiveActivityScore,
+    socialWorkScore,
+    honorAwardScore
+  }
+}

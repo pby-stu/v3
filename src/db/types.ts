@@ -1,0 +1,115 @@
+// 数据库类型定义
+
+export type UserRole = 'student' | 'monitor' | 'counselor'
+
+export interface Profile {
+  id: string
+  student_id: string | null
+  name: string | null
+  role: UserRole
+  class_id: string | null
+  phone: string | null
+  email: string | null
+  created_at: string
+}
+
+export interface Class {
+  id: string
+  name: string
+  grade: string | null
+  major: string | null
+  monitor_id: string | null
+  counselor_id: string | null
+  created_at: string
+}
+
+export interface CollectiveActivity {
+  id: string
+  user_id: string
+  activity_name: string
+  activity_level: string
+  activity_date: string | null
+  semester: string | null
+  score: number
+  proof_images: string[] | null
+  status: string
+  reviewed_by: string | null
+  reviewed_at: string | null
+  created_at: string
+}
+
+export interface SocialWork {
+  id: string
+  user_id: string
+  position_name: string
+  position_level: string
+  start_date: string | null
+  end_date: string | null
+  score: number
+  proof_images: string[] | null
+  status: string
+  reviewed_by: string | null
+  reviewed_at: string | null
+  created_at: string
+}
+
+export interface HonorAward {
+  id: string
+  user_id: string
+  award_name: string
+  award_category: string
+  award_level: string
+  award_date: string | null
+  ranking: string | null
+  score: number
+  certificate_images: string[] | null
+  status: string
+  reviewed_by: string | null
+  reviewed_at: string | null
+  created_at: string
+}
+
+export interface MoralEvaluation {
+  id: string
+  user_id: string
+  evaluator_id: string | null
+  semester: string
+  score: number
+  is_self_evaluation: boolean
+  created_at: string
+}
+
+export interface Grade {
+  id: string
+  user_id: string
+  course_name: string
+  course_type: string
+  credit: number
+  score: number
+  semester: string
+  academic_year: string | null
+  created_at: string
+}
+
+export interface AwardCatalog {
+  id: string
+  award_name: string
+  award_category: string
+  award_level: string
+  base_score: number
+  created_by: string | null
+  created_at: string
+}
+
+// 综测计算结果类型
+export interface ComprehensiveScore {
+  userId: string
+  moralScore: number // 德育成绩（10分）
+  conductScore: number // 操行成绩（10分）
+  intellectualScore: number // 智育成绩（70分）
+  physicalScore: number // 体育成绩（10分）
+  totalScore: number // 综测总分
+  collectiveActivityScore: number // 集体活动分
+  socialWorkScore: number // 社会工作分
+  honorAwardScore: number // 荣誉获奖分
+}

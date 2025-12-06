@@ -1,56 +1,182 @@
-# Project Overview
+# 综合测评助手
 
-This repository is a Taro + React + TypeScript starter project for WeChat Mini-Programs and mobile H5, styled with Tailwind CSS and managed via pnpm.
-This document explains how to set up your local environment, develop, test, lint, and build the project.
----
+专为中国药科大学学生服务的综合测评小程序，集成集体活动证明上传、社会工作记录、荣誉获奖管理、德育评价、成绩调取和综测计算功能，支持统一身份认证登录和综测证明生成。
 
-## Repository Structure
-
-The project structure is as follows:
+## 项目结构
 
 ```
-
-├── babel.config.js
-├── package.json
-├── pnpm-lock.yaml
-├── postcss.config.js
-├── project.config.json
-├── README.md
-├── tailwind.config.js
-├── tsconfig.check.json
-├── tsconfig.json
-├── config/
-│   ├── dev.ts
-│   ├── index.ts
-│   └── prod.ts
-├── scripts/
 ├── src/
-│   ├── app.config.ts               # Taro app configuration, defining routes and tabBar, Please note that the "pages" must correctly correspond to the routes defined in src/pages.
-│   ├── app.scss
-│   ├── app.ts
-│   ├── index.html
+│   ├── app.config.ts               # Taro应用配置，定义路由和底部导航栏
+│   ├── app.scss                    # 全局样式和设计系统变量（绿色主题）
+│   ├── app.tsx                     # 应用入口，配置AuthProvider
 │   ├── client/
-│   │   └── supabase.ts             # Supabase client configuration, When you need to use Supabase, import and use it from this file.
-│   ├── db/                         # Database operations and Supabase integration, all database calls should be implemented here
-│   │   └── README.md
-│   ├── pages/                      # each folder corresponds to a route defined in app.config.ts
-│   │   ├── home/
-│   │   └── login/                  # Authentication page using miaoda-auth-taro component for user login functionality
-│   ├── store/                      # Global state management using Zustand for cross-page state sharing
-│   │   └── README.md
-│   └── types/                      # TypeScript type definitions
-│       └── global.d.ts
+│   │   └── supabase.ts             # Supabase客户端配置
+│   ├── db/                         # 数据库操作和API封装
+│   │   ├── types.ts                # 数据库类型定义
+│   │   └── api.ts                  # 数据库API函数
+│   ├── utils/
+│   │   └── upload.ts               # 图片上传工具（支持自动压缩）
+│   ├── pages/                      # 页面目录
+│   │   ├── login/                  # 登录页面
+│   │   ├── home/                   # 首页（综测概览）
+│   │   ├── quality/                # 素质拓展测评
+│   │   │   ├── index.tsx           # 素质拓展主页
+│   │   │   ├── collective/         # 集体活动管理
+│   │   │   ├── social/             # 社会工作管理
+│   │   │   └── honor/              # 荣誉获奖管理
+│   │   ├── moral/                  # 德育评价
+│   │   │   ├── index.tsx           # 德育评价主页
+│   │   │   ├── self-eval/          # 德育自评
+│   │   │   └── peer-eval/          # 德育互评
+│   │   ├── profile/                # 个人中心
+│   │   ├── grade/                  # 成绩查询
+│   │   ├── score/                  # 综测详情
+│   │   ├── admin/                  # 辅导员管理功能
+│   │   │   ├── index.tsx           # 管理中心
+│   │   │   ├── awards/             # 奖项名录管理
+│   │   │   ├── review/             # 荣誉获奖审核
+│   │   │   └── students/           # 学生管理
+│   │   └── monitor/                # 班长管理功能
+│   │       ├── index.tsx           # 班级管理
+│   │       ├── import/             # 导入学生名单
+│   │       └── review/             # 集体活动审核
+│   └── assets/
+│       └── images/                 # 底部导航栏图标
 └── supabase/
+    └── migrations/                 # 数据库迁移文件
 ```
 
-After you generate any files or update the structure of this project, please update the README.md file to reflect the changes.
+## 核心功能
 
-## Installation and Setup
+### 1. 用户登录与认证
+- 统一身份认证系统登录
+- 自动获取学号、姓名等基础信息
+- 角色管理：学生、班长、辅导员
+- 首个注册用户自动成为辅导员
+
+### 2. 素质拓展测评（满分15分）
+#### 2.1 集体活动（满分5分）
+- 支持多份证明照片上传（一份证明可上传多张照片）
+- 图片自动压缩（超过2MB自动压缩）
+- 自动识别证明级别（校级及以上/院级/班级）
+- 评分标准：
+  - 校级及以上：0.3分/次
+  - 院级：0.2分/次
+  - 班级：0.1分/次
+- 班长可进行人工复审
+
+#### 2.2 社会工作（满分2分）
+- 记录任职信息（名称、级别、时间）
+- 评分标准：
+  - 校团委学生副书记/校学生会主席团成员：2.0分
+  - 校级学生组织负责人：1.8分
+  - 团支书/班长：1.8分
+  - 班委成员：1.2分
+  - 宿舍长/课代表：0.5分
+- 任期满1学年计全分，未满减半
+- 相关任职只计最高分，不累计
+
+#### 2.3 荣誉获奖（满分8分）
+- 支持证书照片上传
+- 图片自动压缩
+- 分类管理：学术科研与技能类、集体获奖类、先进个人类
+- 评分标准：
+  - 国家级：1.0分
+  - 省部级：0.7分
+  - 校级：0.4分
+  - 院级：0.1分
+- 辅导员可进行人工复审
+
+### 3. 德育评价（满分10分）
+- 德育自评功能（100分制）
+- 班级成员匿名互评（100分制）
+- 最终成绩 = 自评 + 互评平均分
+- 班长可查看德育互评分数
+
+### 4. 成绩管理
+- 成绩查询功能
+- 平均学分绩点计算
+- 成绩数据缓存
+
+### 5. 综测计算
+严格按照综测办法执行计算：
+- **德育成绩（10分）** = 自评 + 互评平均分
+- **操行成绩（10分）** = 素质拓展测评总分 / 2（封顶10分）
+  - 素质拓展测评 = 集体活动分 + 社会工作分 + 荣誉获奖分
+- **智育成绩（70分）** = 课程成绩加权平均
+- **体育成绩（10分）** = 体育课成绩或体测成绩
+- **综测总分** = 德育 + 操行 + 智育 + 体育
+
+### 6. 班级管理（班长功能）
+- 导入班级学生名单（Excel）
+- 集体活动证明审核
+- 查看班级德育互评分数
+
+### 7. 辅导员管理功能
+- 奖项名录管理（支持小数分值）
+- 荣誉获奖审核
+- 学生角色管理
+- 查看所有学生成绩
+
+## 数据库表结构
+
+### profiles - 用户信息表
+- 用户ID、学号、姓名、角色、班级ID、联系方式
+
+### classes - 班级信息表
+- 班级ID、班级名称、年级、专业、班长ID、辅导员ID
+
+### collective_activities - 集体活动记录表
+- 活动名称、级别、日期、学期、得分、证明图片、审核状态
+
+### social_work - 社会工作记录表
+- 职位名称、级别、任职时间、得分、审核状态
+
+### honors_awards - 荣誉获奖记录表
+- 奖项名称、类别、级别、日期、排名、得分、证书图片、审核状态
+
+### moral_evaluations - 德育评价表
+- 被评价人ID、评价人ID、学期、评分、是否自评
+
+### grades - 成绩记录表
+- 课程名称、类型、学分、成绩、学期、学年
+
+### award_catalog - 奖项名录表
+- 奖项名称、类别、级别、基础分值
+
+## 技术栈
+
+- **前端框架**: Taro + React + TypeScript
+- **样式方案**: Tailwind CSS（绿色主题）
+- **状态管理**: React Hooks
+- **数据库**: Supabase（PostgreSQL）
+- **认证系统**: Supabase Auth + miaoda-auth-taro
+- **文件存储**: Supabase Storage
+- **图片处理**: 自动压缩（超过2MB）
+
+## 设计风格
+
+- **主色调**: 中国药科大学校色（绿色系 #2d8659）
+- **视觉风格**: 圆角卡片式设计，简洁现代
+- **布局方式**: 卡片式布局，功能模块清晰分区
+- **底部导航**: 首页、素质拓展、德育评价、我的
+
+## 安装和使用
 
 ```bash
-pnpm install # Install dependencies
+# 安装依赖
+pnpm install
+
+# 代码检查
+pnpm run lint
 ```
 
-```bash
-pnpm run lint  # Lint source (Important: After modifying the code, please execute this command to perform necessary checks.)
-```
+## 注意事项
+
+1. **图片上传**: 单张图片超过2MB时自动压缩，建议使用相机直接拍照
+2. **角色权限**: 
+   - 学生：管理自己的数据
+   - 班长：审核本班集体活动、查看德育互评
+   - 辅导员：管理所有数据、审核荣誉获奖、管理奖项名录
+3. **综测计算**: 严格按照公式计算，实时更新
+4. **数据安全**: 所有数据加密存储，启用RLS安全策略
