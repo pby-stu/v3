@@ -231,19 +231,33 @@ const Home: React.FC = () => {
               <View className="bg-card rounded-2xl p-6 mb-4 shadow-lg">
                 <Text className="text-xl font-bold text-foreground mb-4">五育评分</Text>
                 <View className="grid grid-cols-2 gap-3">
-                  <View className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 flex flex-col items-center">
-                    <View className="i-mdi-school text-3xl text-green-600 mb-2" />
+                  <View
+                    className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 flex flex-col items-center"
+                    onClick={() => navigateTo('/pages/five-education/moral/index')}>
+                    <View className="i-mdi-heart text-3xl text-green-600 mb-2" />
+                    <Text className="text-sm font-medium text-foreground">德育评分</Text>
+                  </View>
+                  <View
+                    className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 flex flex-col items-center"
+                    onClick={() => navigateTo('/pages/five-education/intellectual/index')}>
+                    <View className="i-mdi-school text-3xl text-blue-600 mb-2" />
                     <Text className="text-sm font-medium text-foreground">智育评分</Text>
                   </View>
-                  <View className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 flex flex-col items-center">
-                    <View className="i-mdi-run text-3xl text-blue-600 mb-2" />
+                  <View
+                    className="bg-gradient-to-br from-cyan-50 to-cyan-100 rounded-xl p-4 flex flex-col items-center"
+                    onClick={() => navigateTo('/pages/five-education/physical/index')}>
+                    <View className="i-mdi-run text-3xl text-cyan-600 mb-2" />
                     <Text className="text-sm font-medium text-foreground">体育评分</Text>
                   </View>
-                  <View className="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-4 flex flex-col items-center">
+                  <View
+                    className="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-4 flex flex-col items-center"
+                    onClick={() => navigateTo('/pages/five-education/aesthetic/index')}>
                     <View className="i-mdi-palette text-3xl text-pink-600 mb-2" />
                     <Text className="text-sm font-medium text-foreground">美育评分</Text>
                   </View>
-                  <View className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 flex flex-col items-center">
+                  <View
+                    className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 flex flex-col items-center"
+                    onClick={() => navigateTo('/pages/five-education/labor/index')}>
                     <View className="i-mdi-hammer-wrench text-3xl text-orange-600 mb-2" />
                     <Text className="text-sm font-medium text-foreground">劳育评分</Text>
                   </View>

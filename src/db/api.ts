@@ -539,3 +539,83 @@ export async function getFiveEducationSelfScores(userId: string): Promise<{
     laborSelfScore
   }
 }
+
+/**
+ * 获取用户的五育评价详细信息（包含审核状态）
+ * @param userId 用户ID
+ * @returns 五育评价详细信息
+ */
+export async function getFiveEducationDetails(userId: string): Promise<{
+  moral: {selfScore: number; finalScore: number; status: string}
+  intellectual: {selfScore: number; finalScore: number; status: string}
+  physical: {selfScore: number; finalScore: number; status: string}
+  aesthetic: {selfScore: number; finalScore: number; status: string}
+  labor: {selfScore: number; finalScore: number; status: string}
+  totalScore: number
+}> {
+  // 德育评价
+  const {data: moralSelfData} = await supabase
+    .from('moral_evaluations')
+    .select('score')
+    .eq('evaluated_user_id', userId)
+    .eq('is_self_evaluation', true)
+    .maybeSingle()
+
+  const moralSelfScore = moralSelfData?.score || 0
+
+  // 获取德育互评平均分
+  const {data: moralPeerData} = await supabase
+    .from('moral_evaluations')
+    .select('score')
+    .eq('evaluated_user_id', userId)
+    .eq('is_self_evaluation', false)
+
+  const moralPeerScores = Array.isArray(moralPeerData) ? moralPeerData.map((item) => item.score) : []
+  const moralPeerAvg =
+    moralPeerScores.length > 0 ? moralPeerScores.reduce((a, b) => a + b, 0) / moralPeerScores.length : 0
+  const moralFinalScore = moralSelfScore + moralPeerAvg
+  const moralStatus = moralSelfScore > 0 ? '已完成' : '待评价'
+
+  // 智育评价（暂时返回0）
+  const intellectualSelfScore = 0
+  const intellectualFinalScore = 0
+  const intellectualStatus = '待评价'
+
+  // 体育评价（暂时返回0）
+  const physicalSelfScore = 0
+  const physicalFinalScore = 0
+  const physicalStatus = '待评价'
+
+  // 美育评价（功能开发中）
+  const aestheticSelfScore = 0
+  const aestheticFinalScore = 0
+  const aestheticStatus = '功能开发中'
+
+  // 劳育评价
+  const {data: laborData} = await supabase
+    .from('labor_activities')
+    .select('score, final_score, status')
+    .eq('user_id', userId)
+
+  const laborSelfScore = Array.isArray(laborData) ? laborData.reduce((sum, item) => sum + item.score, 0) : 0
+  const laborFinalScore = Array.isArray(laborData)
+    ? laborData.reduce((sum, item) => sum + (item.final_score || 0), 0)
+    : 0
+
+  // 判断劳育状态：如果有待审核的活动，显示"待审核"；如果全部审核通过，显示"已完成"；否则显示"待评价"
+  const hasPendingLabor = Array.isArray(laborData) && laborData.some((item) => item.status === 'pending')
+  const hasApprovedLabor = Array.isArray(laborData) && laborData.some((item) => item.status === 'approved')
+  const laborStatus = hasPendingLabor ? '待审核' : hasApprovedLabor ? '已完成' : '待评价'
+
+  const totalScore =
+    moralFinalScore + intellectualFinalScore + physicalFinalScore + aestheticFinalScore + laborFinalScore
+
+  return {
+    moral: {selfScore: moralSelfScore, finalScore: moralFinalScore, status: moralStatus},
+    intellectual: {selfScore: intellectualSelfScore, finalScore: intellectualFinalScore, status: intellectualStatus},
+    physical: {selfScore: physicalSelfScore, finalScore: physicalFinalScore, status: physicalStatus},
+    aesthetic: {selfScore: aestheticSelfScore, finalScore: aestheticFinalScore, status: aestheticStatus},
+    labor: {selfScore: laborSelfScore, finalScore: laborFinalScore, status: laborStatus},
+    totalScore
+  }
+}
