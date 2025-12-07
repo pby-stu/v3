@@ -76,31 +76,97 @@ const Home: React.FC = () => {
           </View>
 
           {profile?.role !== 'counselor' && score && (
-            <View className="bg-card rounded-2xl p-6 mb-4 shadow-lg">
-              <Text className="text-xl font-bold text-foreground mb-4">综测成绩</Text>
-              <View className="bg-primary/10 rounded-xl p-4 mb-4">
-                <Text className="text-center text-3xl font-bold text-primary mb-1">{score.totalScore.toFixed(2)}</Text>
-                <Text className="text-center text-sm text-muted-foreground">综测总分</Text>
+            <>
+              {/* 综合测评成绩展示 */}
+              <View className="bg-card rounded-2xl p-6 mb-4 shadow-lg">
+                <View className="flex flex-row items-center justify-between mb-4">
+                  <Text className="text-xl font-bold text-foreground">综合测评成绩</Text>
+                  <View className="flex flex-row gap-2">
+                    <View className="bg-muted rounded-full px-3 py-1">
+                      <Text className="text-xs text-muted-foreground">查看详情</Text>
+                    </View>
+                    <View className="bg-primary rounded-full px-3 py-1">
+                      <Text className="text-xs text-primary-foreground">重新计算</Text>
+                    </View>
+                  </View>
+                </View>
+                <View className="bg-gradient-to-r from-primary/20 to-primary/10 rounded-xl p-6 mb-4">
+                  <Text className="text-sm text-muted-foreground mb-2">总分</Text>
+                  <Text className="text-5xl font-bold text-primary">{score.totalScore.toFixed(2)}</Text>
+                </View>
+
+                {/* 五育成绩 */}
+                <Text className="text-base font-bold text-foreground mb-3">五育成绩</Text>
+                <View className="space-y-2 mb-4">
+                  <View className="flex flex-row items-center justify-between">
+                    <Text className="text-sm text-muted-foreground">• 德育成绩</Text>
+                    <Text className="text-base font-medium text-foreground">{score.moralScore.toFixed(2)}</Text>
+                  </View>
+                  <View className="flex flex-row items-center justify-between">
+                    <Text className="text-sm text-muted-foreground">• 智育成绩</Text>
+                    <Text className="text-base font-medium text-foreground">{score.intellectualScore.toFixed(2)}</Text>
+                  </View>
+                  <View className="flex flex-row items-center justify-between">
+                    <Text className="text-sm text-muted-foreground">• 体育成绩</Text>
+                    <Text className="text-base font-medium text-foreground">{score.physicalScore.toFixed(2)}</Text>
+                  </View>
+                  <View className="flex flex-row items-center justify-between">
+                    <Text className="text-sm text-muted-foreground">• 美育成绩</Text>
+                    <Text className="text-base font-medium text-foreground">0.00</Text>
+                  </View>
+                  <View className="flex flex-row items-center justify-between">
+                    <Text className="text-sm text-muted-foreground">• 劳育成绩</Text>
+                    <Text className="text-base font-medium text-foreground">0.00</Text>
+                  </View>
+                </View>
+
+                {/* 素质拓展成绩 */}
+                <Text className="text-base font-bold text-foreground mb-3">素质拓展成绩（满分15分）</Text>
+                <View className="bg-primary/5 rounded-lg p-4 mb-2">
+                  <View className="flex flex-row items-center justify-between mb-2">
+                    <Text className="text-sm text-foreground font-medium">操行成绩</Text>
+                    <Text className="text-lg font-bold text-primary">{score.conductScore.toFixed(2)}</Text>
+                  </View>
+                  <View className="space-y-1">
+                    <View className="flex flex-row items-center justify-between">
+                      <Text className="text-xs text-muted-foreground">• 集体活动（满分5分）</Text>
+                      <Text className="text-sm text-foreground">{score.collectiveActivityScore.toFixed(2)}</Text>
+                    </View>
+                    <View className="flex flex-row items-center justify-between">
+                      <Text className="text-xs text-muted-foreground">• 社会工作（满分2分）</Text>
+                      <Text className="text-sm text-foreground">{score.socialWorkScore.toFixed(2)}</Text>
+                    </View>
+                    <View className="flex flex-row items-center justify-between">
+                      <Text className="text-xs text-muted-foreground">• 荣誉获奖（满分8分）</Text>
+                      <Text className="text-sm text-foreground">{score.honorAwardScore.toFixed(2)}</Text>
+                    </View>
+                  </View>
+                </View>
               </View>
-              <View className="grid grid-cols-2 gap-3">
-                <View className="bg-muted rounded-lg p-3">
-                  <Text className="text-xs text-muted-foreground mb-1">德育成绩</Text>
-                  <Text className="text-lg font-bold text-foreground">{score.moralScore.toFixed(2)}</Text>
-                </View>
-                <View className="bg-muted rounded-lg p-3">
-                  <Text className="text-xs text-muted-foreground mb-1">操行成绩</Text>
-                  <Text className="text-lg font-bold text-foreground">{score.conductScore.toFixed(2)}</Text>
-                </View>
-                <View className="bg-muted rounded-lg p-3">
-                  <Text className="text-xs text-muted-foreground mb-1">智育成绩</Text>
-                  <Text className="text-lg font-bold text-foreground">{score.intellectualScore.toFixed(2)}</Text>
-                </View>
-                <View className="bg-muted rounded-lg p-3">
-                  <Text className="text-xs text-muted-foreground mb-1">体育成绩</Text>
-                  <Text className="text-lg font-bold text-foreground">{score.physicalScore.toFixed(2)}</Text>
+
+              {/* 五育评分卡片 */}
+              <View className="bg-card rounded-2xl p-6 mb-4 shadow-lg">
+                <Text className="text-xl font-bold text-foreground mb-4">五育评分</Text>
+                <View className="grid grid-cols-2 gap-3">
+                  <View className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 flex flex-col items-center">
+                    <View className="i-mdi-school text-3xl text-green-600 mb-2" />
+                    <Text className="text-sm font-medium text-foreground">智育评分</Text>
+                  </View>
+                  <View className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 flex flex-col items-center">
+                    <View className="i-mdi-run text-3xl text-blue-600 mb-2" />
+                    <Text className="text-sm font-medium text-foreground">体育评分</Text>
+                  </View>
+                  <View className="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-4 flex flex-col items-center">
+                    <View className="i-mdi-palette text-3xl text-pink-600 mb-2" />
+                    <Text className="text-sm font-medium text-foreground">美育评分</Text>
+                  </View>
+                  <View className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 flex flex-col items-center">
+                    <View className="i-mdi-hammer-wrench text-3xl text-orange-600 mb-2" />
+                    <Text className="text-sm font-medium text-foreground">劳育评分</Text>
+                  </View>
                 </View>
               </View>
-            </View>
+            </>
           )}
 
           <View className="bg-card rounded-2xl p-6 mb-4 shadow-lg">

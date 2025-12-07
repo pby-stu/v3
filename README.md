@@ -11,11 +11,14 @@
 │   ├── app.tsx                     # 应用入口，配置AuthProvider
 │   ├── client/
 │   │   └── supabase.ts             # Supabase客户端配置
+│   ├── components/
+│   │   └── NavigationBar.tsx       # 通用导航栏组件（返回+首页按钮）
 │   ├── db/                         # 数据库操作和API封装
 │   │   ├── types.ts                # 数据库类型定义
 │   │   └── api.ts                  # 数据库API函数
 │   ├── utils/
-│   │   └── upload.ts               # 图片上传工具（支持自动压缩）
+│   │   ├── upload.ts               # 图片上传工具（支持自动压缩和指纹检验）
+│   │   └── imageFingerprint.ts     # 图片指纹计算工具
 │   ├── pages/                      # 页面目录
 │   │   ├── login/                  # 登录页面
 │   │   ├── home/                   # 首页（综测概览）

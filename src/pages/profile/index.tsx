@@ -4,13 +4,14 @@ import {useAuth} from 'miaoda-auth-taro'
 import type React from 'react'
 import {useCallback, useEffect, useState} from 'react'
 import {getAllClasses, getCurrentUser, updateProfile} from '@/db/api'
-import type {Class, Profile} from '@/db/types'
+import type {Class, Profile, UserRole} from '@/db/types'
 
 const ProfilePage: React.FC = () => {
   const {user, logout} = useAuth({guard: true})
   const [profile, setProfile] = useState<Profile | null>(null)
   const [classes, setClasses] = useState<Class[]>([])
   const [editing, setEditing] = useState(false)
+  const [showRoleSwitch, setShowRoleSwitch] = useState(false)
   const [formData, setFormData] = useState({
     name: '',
     studentId: '',
@@ -62,6 +63,26 @@ const ProfilePage: React.FC = () => {
     }
   }
 
+  const handleRoleSwitch = async (newRole: UserRole) => {
+    if (!profile) return
+
+    try {
+      await updateProfile(profile.id, {role: newRole} as Partial<Profile>)
+
+      Taro.showToast({title: '身份切换成功', icon: 'success'})
+      setShowRoleSwitch(false)
+      loadData()
+
+      // 刷新页面
+      setTimeout(() => {
+        Taro.reLaunch({url: '/pages/home/index'})
+      }, 1500)
+    } catch (error) {
+      console.error('切换身份失败:', error)
+      Taro.showToast({title: '切换身份失败', icon: 'none'})
+    }
+  }
+
   const handleLogout = () => {
     Taro.showModal({
       title: '提示',
@@ -79,6 +100,19 @@ const ProfilePage: React.FC = () => {
   }
 
   const classIndex = classes.findIndex((c) => c.id === formData.classId)
+
+  const getRoleName = (role: UserRole) => {
+    switch (role) {
+      case 'counselor':
+        return '辅导员'
+      case 'monitor':
+        return '班长'
+      case 'student':
+        return '学生'
+      default:
+        return '未知'
+    }
+  }
 
   return (
     <View style={{background: 'linear-gradient(to bottom, #e8f5e9, #f1f8e9)', minHeight: '100vh'}}>
@@ -167,10 +201,16 @@ const ProfilePage: React.FC = () => {
                   <Text className="text-base text-foreground">{profile?.student_id || '未设置'}</Text>
                 </View>
                 <View className="mb-3">
-                  <Text className="text-sm text-muted-foreground mb-1">角色</Text>
-                  <Text className="text-base text-foreground">
-                    {profile?.role === 'counselor' ? '辅导员' : profile?.role === 'monitor' ? '班长' : '学生'}
-                  </Text>
+                  <View className="flex flex-row items-center justify-between">
+                    <Text className="text-sm text-muted-foreground mb-1">当前身份</Text>
+                    <Button
+                      className="bg-primary text-primary-foreground px-3 py-1 rounded break-keep text-xs"
+                      size="mini"
+                      onClick={() => setShowRoleSwitch(true)}>
+                      切换身份
+                    </Button>
+                  </View>
+                  <Text className="text-base text-foreground font-bold">{getRoleName(profile?.role || 'student')}</Text>
                 </View>
                 <View className="mb-3">
                   <Text className="text-sm text-muted-foreground mb-1">班级</Text>
@@ -181,6 +221,66 @@ const ProfilePage: React.FC = () => {
               </View>
             )}
           </View>
+
+          {/* 身份切换弹窗 */}
+          {showRoleSwitch && (
+            <View className="bg-card rounded-2xl p-6 mb-4 shadow-lg">
+              <Text className="text-xl font-bold text-foreground mb-4">选择身份</Text>
+              <View className="space-y-3">
+                <View
+                  className={`rounded-xl p-4 border-2 ${profile?.role === 'student' ? 'border-primary bg-primary/10' : 'border-border bg-muted'}`}
+                  onClick={() => handleRoleSwitch('student')}>
+                  <View className="flex flex-row items-center justify-between">
+                    <View className="flex flex-row items-center">
+                      <View className="i-mdi-account text-3xl text-primary mr-3" />
+                      <View>
+                        <Text className="text-base font-bold text-foreground">学生</Text>
+                        <Text className="text-xs text-muted-foreground">查看个人综测成绩</Text>
+                      </View>
+                    </View>
+                    {profile?.role === 'student' && <View className="i-mdi-check-circle text-2xl text-primary" />}
+                  </View>
+                </View>
+
+                <View
+                  className={`rounded-xl p-4 border-2 ${profile?.role === 'monitor' ? 'border-primary bg-primary/10' : 'border-border bg-muted'}`}
+                  onClick={() => handleRoleSwitch('monitor')}>
+                  <View className="flex flex-row items-center justify-between">
+                    <View className="flex flex-row items-center">
+                      <View className="i-mdi-account-group text-3xl text-primary mr-3" />
+                      <View>
+                        <Text className="text-base font-bold text-foreground">班长</Text>
+                        <Text className="text-xs text-muted-foreground">管理班级和审核活动</Text>
+                      </View>
+                    </View>
+                    {profile?.role === 'monitor' && <View className="i-mdi-check-circle text-2xl text-primary" />}
+                  </View>
+                </View>
+
+                <View
+                  className={`rounded-xl p-4 border-2 ${profile?.role === 'counselor' ? 'border-primary bg-primary/10' : 'border-border bg-muted'}`}
+                  onClick={() => handleRoleSwitch('counselor')}>
+                  <View className="flex flex-row items-center justify-between">
+                    <View className="flex flex-row items-center">
+                      <View className="i-mdi-shield-account text-3xl text-primary mr-3" />
+                      <View>
+                        <Text className="text-base font-bold text-foreground">辅导员</Text>
+                        <Text className="text-xs text-muted-foreground">管理学生和审核奖项</Text>
+                      </View>
+                    </View>
+                    {profile?.role === 'counselor' && <View className="i-mdi-check-circle text-2xl text-primary" />}
+                  </View>
+                </View>
+              </View>
+
+              <Button
+                className="w-full bg-muted text-foreground py-3 rounded break-keep text-base mt-4"
+                size="default"
+                onClick={() => setShowRoleSwitch(false)}>
+                取消
+              </Button>
+            </View>
+          )}
 
           {profile?.role !== 'counselor' && (
             <View className="bg-card rounded-2xl p-6 mb-4 shadow-lg">
