@@ -23,6 +23,7 @@ export interface UploadOptions {
   usageType?: string // 使用类型：collective_activity, honor_award等
   usageId?: string // 关联的记录ID
   skipFingerprintCheck?: boolean // 是否跳过指纹检查（默认false）
+  scope?: string // 作用范围：quality(素质拓展), five_education(五育评价)
 }
 
 const BUCKET_NAME = 'app-81slu2z28iyp_proofs'
@@ -68,6 +69,18 @@ async function compressImage(filePath: string): Promise<string> {
 // 上传单个文件（带指纹检验）
 export async function uploadFile(file: UploadFileInput, options: UploadOptions = {}): Promise<UploadResult> {
   try {
+    // 获取当前用户ID
+    const {
+      data: {user}
+    } = await supabase.auth.getUser()
+
+    if (!user) {
+      return {success: false, error: '用户未登录'}
+    }
+
+    // 设置默认scope
+    const scope = options.scope || 'quality'
+
     // 1. 计算图片指纹
     let fingerprint: string
     try {
@@ -79,7 +92,7 @@ export async function uploadFile(file: UploadFileInput, options: UploadOptions =
 
     // 2. 检查指纹是否已存在（除非跳过检查）
     if (!options.skipFingerprintCheck) {
-      const existingFingerprint = await checkImageFingerprint(fingerprint)
+      const existingFingerprint = await checkImageFingerprint(fingerprint, user.id, scope)
       if (existingFingerprint) {
         const uploadTime = new Date(existingFingerprint.uploaded_at).toLocaleString('zh-CN')
         const fileSize = formatFileSize(existingFingerprint.file_size)
@@ -130,17 +143,14 @@ export async function uploadFile(file: UploadFileInput, options: UploadOptions =
 
     // 6. 保存指纹记录
     try {
-      const {
-        data: {user}
-      } = await supabase.auth.getUser()
-
       await saveImageFingerprint({
         fingerprint,
         file_path: data.path,
         file_size: finalSize,
-        uploaded_by: user?.id || null,
+        uploaded_by: user.id,
         usage_type: options.usageType || null,
-        usage_id: options.usageId || null
+        usage_id: options.usageId || null,
+        scope
       })
     } catch (error) {
       console.error('保存指纹记录失败:', error)
@@ -176,7 +186,7 @@ export async function chooseAndUploadImages(count: number = 9, options: UploadOp
   try {
     const res = await Taro.chooseImage({
       count,
-      sizeType: ['compressed'],
+      sizeType: ['original', 'compressed'],
       sourceType: ['album', 'camera']
     })
 

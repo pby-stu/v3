@@ -38,7 +38,7 @@ const AddLaborActivity: React.FC = () => {
 
   const handleImageUpload = async () => {
     try {
-      const urls = await chooseAndUploadImages(9 - proofImages.length)
+      const urls = await chooseAndUploadImages(9 - proofImages.length, {scope: 'five_education'})
       setProofImages([...proofImages, ...urls])
       Taro.showToast({title: '上传成功', icon: 'success'})
     } catch (error) {

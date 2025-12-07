@@ -56,7 +56,7 @@ const SocialWorkPage: React.FC = () => {
 
   const handleImageUpload = async () => {
     try {
-      const urls = await chooseAndUploadImages(9 - formData.proofImages.length)
+      const urls = await chooseAndUploadImages(9 - formData.proofImages.length, {scope: 'quality'})
       setFormData({...formData, proofImages: [...formData.proofImages, ...urls]})
     } catch (error) {
       console.error('上传失败:', error)

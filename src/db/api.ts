@@ -362,12 +362,24 @@ export async function calculateComprehensiveScore(userId: string, semester: stri
 // ============ 图片指纹相关 ============
 
 /**
- * 检查图片指纹是否已存在
+ * 检查图片指纹是否已存在（基于 user_id + scope）
  * @param fingerprint 图片MD5指纹
- * @returns 如果存在返回指纹记录，否则返回null
+ * @param userId 用户ID
+ * @param scope 作用范围（quality: 素质拓展, five_education: 五育评价）
+ * @returns 已存在的指纹记录，不存在则返回null
  */
-export async function checkImageFingerprint(fingerprint: string): Promise<ImageFingerprint | null> {
-  const {data} = await supabase.from('image_fingerprints').select('*').eq('fingerprint', fingerprint).maybeSingle()
+export async function checkImageFingerprint(
+  fingerprint: string,
+  userId: string,
+  scope: string
+): Promise<ImageFingerprint | null> {
+  const {data} = await supabase
+    .from('image_fingerprints')
+    .select('*')
+    .eq('fingerprint', fingerprint)
+    .eq('uploaded_by', userId)
+    .eq('scope', scope)
+    .maybeSingle()
 
   return data
 }

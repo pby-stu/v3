@@ -48,7 +48,7 @@ const HonorAwardPage: React.FC = () => {
   })
 
   const handleChooseImages = async () => {
-    const urls = await chooseAndUploadImages(9)
+    const urls = await chooseAndUploadImages(9, {scope: 'quality'})
     if (urls.length > 0) {
       setFormData({
         ...formData,

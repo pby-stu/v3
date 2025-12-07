@@ -111,6 +111,7 @@ export interface ImageFingerprint {
   uploaded_at: string
   usage_type: string | null
   usage_id: string | null
+  scope: string // 作用范围：quality(素质拓展), five_education(五育评价)
 }
 
 // 综测计算结果类型
