@@ -494,3 +494,48 @@ export async function deleteLaborActivity(id: string): Promise<boolean> {
   const {error} = await supabase.from('labor_activities').delete().eq('id', id)
   return !error
 }
+
+/**
+ * 获取用户的五育自评分数
+ * @param userId 用户ID
+ * @returns 五育自评分数
+ */
+export async function getFiveEducationSelfScores(userId: string): Promise<{
+  moralSelfScore: number
+  intellectualSelfScore: number
+  physicalSelfScore: number
+  aestheticSelfScore: number
+  laborSelfScore: number
+}> {
+  // 德育自评分数（从德育评价表获取）
+  const {data: moralData} = await supabase
+    .from('moral_evaluations')
+    .select('score')
+    .eq('evaluated_user_id', userId)
+    .eq('is_self_evaluation', true)
+    .maybeSingle()
+
+  const moralSelfScore = moralData?.score || 0
+
+  // 智育自评分数（暂时返回0，需要从课程成绩计算）
+  const intellectualSelfScore = 0
+
+  // 体育自评分数（暂时返回0，需要从体育成绩获取）
+  const physicalSelfScore = 0
+
+  // 美育自评分数（暂时返回0，功能开发中）
+  const aestheticSelfScore = 0
+
+  // 劳育自评分数（从劳动教育活动表获取）
+  const {data: laborData} = await supabase.from('labor_activities').select('score').eq('user_id', userId)
+
+  const laborSelfScore = Array.isArray(laborData) ? laborData.reduce((sum, item) => sum + item.score, 0) : 0
+
+  return {
+    moralSelfScore,
+    intellectualSelfScore,
+    physicalSelfScore,
+    aestheticSelfScore,
+    laborSelfScore
+  }
+}

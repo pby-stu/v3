@@ -3,13 +3,20 @@ import Taro, {useDidShow} from '@tarojs/taro'
 import {useAuth} from 'miaoda-auth-taro'
 import type React from 'react'
 import {useCallback, useState} from 'react'
-import {calculateComprehensiveScore, getCurrentUser} from '@/db/api'
+import {calculateComprehensiveScore, getCurrentUser, getFiveEducationSelfScores} from '@/db/api'
 import type {ComprehensiveScore, Profile} from '@/db/types'
 
 const Home: React.FC = () => {
   const {user} = useAuth({guard: true})
   const [profile, setProfile] = useState<Profile | null>(null)
   const [score, setScore] = useState<ComprehensiveScore | null>(null)
+  const [fiveEducationScores, setFiveEducationScores] = useState({
+    moralSelfScore: 0,
+    intellectualSelfScore: 0,
+    physicalSelfScore: 0,
+    aestheticSelfScore: 0,
+    laborSelfScore: 0
+  })
   const [loading, setLoading] = useState(true)
 
   const loadData = useCallback(async () => {
@@ -24,6 +31,10 @@ const Home: React.FC = () => {
         const currentSemester = '2024-2025-1'
         const comprehensiveScore = await calculateComprehensiveScore(userProfile.id, currentSemester)
         setScore(comprehensiveScore)
+
+        // 获取五育自评分数
+        const fiveEducationSelfScores = await getFiveEducationSelfScores(userProfile.id)
+        setFiveEducationScores(fiveEducationSelfScores)
       }
     } catch (error) {
       console.error('加载数据失败:', error)
@@ -100,23 +111,60 @@ const Home: React.FC = () => {
                 <View className="space-y-2 mb-4">
                   <View className="flex flex-row items-center justify-between">
                     <Text className="text-sm text-muted-foreground">• 德育成绩</Text>
-                    <Text className="text-base font-medium text-foreground">{score.moralScore.toFixed(2)}</Text>
+                    <View className="flex flex-row items-center gap-2">
+                      <Text className="text-base font-medium text-foreground">{score.moralScore.toFixed(2)}</Text>
+                    </View>
+                  </View>
+                  <View className="flex flex-row items-center justify-end">
+                    <Text className="text-xs text-blue-600">
+                      自评分数 {fiveEducationScores.moralSelfScore.toFixed(2)}
+                    </Text>
                   </View>
                   <View className="flex flex-row items-center justify-between">
                     <Text className="text-sm text-muted-foreground">• 智育成绩</Text>
-                    <Text className="text-base font-medium text-foreground">{score.intellectualScore.toFixed(2)}</Text>
+                    <View className="flex flex-row items-center gap-2">
+                      <Text className="text-base font-medium text-foreground">
+                        {score.intellectualScore.toFixed(2)}
+                      </Text>
+                    </View>
+                  </View>
+                  <View className="flex flex-row items-center justify-end">
+                    <Text className="text-xs text-blue-600">
+                      自评分数 {fiveEducationScores.intellectualSelfScore.toFixed(2)}
+                    </Text>
                   </View>
                   <View className="flex flex-row items-center justify-between">
                     <Text className="text-sm text-muted-foreground">• 体育成绩</Text>
-                    <Text className="text-base font-medium text-foreground">{score.physicalScore.toFixed(2)}</Text>
+                    <View className="flex flex-row items-center gap-2">
+                      <Text className="text-base font-medium text-foreground">{score.physicalScore.toFixed(2)}</Text>
+                    </View>
+                  </View>
+                  <View className="flex flex-row items-center justify-end">
+                    <Text className="text-xs text-blue-600">
+                      自评分数 {fiveEducationScores.physicalSelfScore.toFixed(2)}
+                    </Text>
                   </View>
                   <View className="flex flex-row items-center justify-between">
                     <Text className="text-sm text-muted-foreground">• 美育成绩</Text>
-                    <Text className="text-base font-medium text-foreground">0.00</Text>
+                    <View className="flex flex-row items-center gap-2">
+                      <Text className="text-base font-medium text-foreground">0.00</Text>
+                    </View>
+                  </View>
+                  <View className="flex flex-row items-center justify-end">
+                    <Text className="text-xs text-blue-600">
+                      自评分数 {fiveEducationScores.aestheticSelfScore.toFixed(2)}
+                    </Text>
                   </View>
                   <View className="flex flex-row items-center justify-between">
                     <Text className="text-sm text-muted-foreground">• 劳育成绩</Text>
-                    <Text className="text-base font-medium text-foreground">0.00</Text>
+                    <View className="flex flex-row items-center gap-2">
+                      <Text className="text-base font-medium text-foreground">0.00</Text>
+                    </View>
+                  </View>
+                  <View className="flex flex-row items-center justify-end">
+                    <Text className="text-xs text-blue-600">
+                      自评分数 {fiveEducationScores.laborSelfScore.toFixed(2)}
+                    </Text>
                   </View>
                 </View>
 
