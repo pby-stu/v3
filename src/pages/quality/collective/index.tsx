@@ -68,36 +68,46 @@ const CollectiveActivityPage: React.FC = () => {
       const profile = await getCurrentUser()
       if (!profile) return
 
+      // 计算自评分数
       let score = 0
       const level = activityLevelValues[levelIndex]
       if (level === 'national') score = 0.3
       else if (level === 'college') score = 0.2
       else if (level === 'class') score = 0.1
 
-      await createCollectiveActivity({
-        user_id: profile.id,
-        activity_name: formData.activityName,
-        activity_level: level,
-        activity_date: formData.activityDate || null,
-        semester: formData.semester,
-        score,
-        proof_images: formData.proofImages,
-        status: 'pending',
-        reviewed_by: null,
-        reviewed_at: null
-      })
+      // 显示确认对话框，展示自评分数
+      Taro.showModal({
+        title: '确认提交',
+        content: `活动级别：${activityLevels[levelIndex]}\n自评分数：${score}分\n\n提交后将进入待审核状态，班长审核通过后得到最终成绩。`,
+        success: async (res) => {
+          if (res.confirm) {
+            await createCollectiveActivity({
+              user_id: profile.id,
+              activity_name: formData.activityName,
+              activity_level: level,
+              activity_date: formData.activityDate || null,
+              semester: formData.semester,
+              score,
+              proof_images: formData.proofImages,
+              status: 'pending',
+              reviewed_by: null,
+              reviewed_at: null
+            })
 
-      Taro.showToast({title: '提交成功', icon: 'success'})
-      setShowAdd(false)
-      setFormData({
-        activityName: '',
-        activityLevel: 'school',
-        activityDate: '',
-        semester: '2024-2025-1',
-        proofImages: []
+            Taro.showToast({title: '提交成功，等待班长审核', icon: 'success', duration: 2000})
+            setShowAdd(false)
+            setFormData({
+              activityName: '',
+              activityLevel: 'school',
+              activityDate: '',
+              semester: '2024-2025-1',
+              proofImages: []
+            })
+            setLevelIndex(0)
+            loadData()
+          }
+        }
       })
-      setLevelIndex(0)
-      loadData()
     } catch (error) {
       console.error('提交失败:', error)
       Taro.showToast({title: '提交失败', icon: 'none'})

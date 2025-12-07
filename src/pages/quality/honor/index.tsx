@@ -99,33 +99,42 @@ const HonorAwardPage: React.FC = () => {
       const level = levelValues[levelIndex]
       const score = calculateScore(category, level)
 
-      await createHonorAward({
-        user_id: profile.id,
-        award_name: formData.awardName,
-        award_category: category,
-        award_level: level,
-        award_date: formData.awardDate || null,
-        ranking: formData.ranking || null,
-        score,
-        certificate_images: formData.certificateImages,
-        status: 'pending',
-        reviewed_by: null,
-        reviewed_at: null
-      })
+      // 显示确认对话框，展示自评分数
+      Taro.showModal({
+        title: '确认提交',
+        content: `奖项类别：${categories[categoryIndex]}\n奖项级别：${levels[levelIndex]}\n自评分数：${score}分\n\n提交后将进入待审核状态，辅导员审核通过后得到最终成绩。`,
+        success: async (res) => {
+          if (res.confirm) {
+            await createHonorAward({
+              user_id: profile.id,
+              award_name: formData.awardName,
+              award_category: category,
+              award_level: level,
+              award_date: formData.awardDate || null,
+              ranking: formData.ranking || null,
+              score,
+              certificate_images: formData.certificateImages,
+              status: 'pending',
+              reviewed_by: null,
+              reviewed_at: null
+            })
 
-      Taro.showToast({title: '提交成功', icon: 'success'})
-      setShowAdd(false)
-      setFormData({
-        awardName: '',
-        awardCategory: 'academic',
-        awardLevel: 'national',
-        awardDate: '',
-        ranking: '',
-        certificateImages: []
+            Taro.showToast({title: '提交成功，等待辅导员审核', icon: 'success', duration: 2000})
+            setShowAdd(false)
+            setFormData({
+              awardName: '',
+              awardCategory: 'academic',
+              awardLevel: 'national',
+              awardDate: '',
+              ranking: '',
+              certificateImages: []
+            })
+            setCategoryIndex(0)
+            setLevelIndex(0)
+            loadData()
+          }
+        }
       })
-      setCategoryIndex(0)
-      setLevelIndex(0)
-      loadData()
     } catch (error) {
       console.error('提交失败:', error)
       Taro.showToast({title: '提交失败', icon: 'none'})

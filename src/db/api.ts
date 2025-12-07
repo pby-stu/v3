@@ -88,9 +88,20 @@ export async function updateCollectiveActivity(id: string, updates: Partial<Coll
 export async function getPendingCollectiveActivities(classId: string): Promise<CollectiveActivity[]> {
   const {data} = await supabase
     .from('collective_activities')
-    .select('*, profiles!inner(class_id)')
+    .select('*, profiles!inner(class_id, name, student_id)')
     .eq('status', 'pending')
     .eq('profiles.class_id', classId)
+    .order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+// 获取所有待审核的集体活动（辅导员用）
+export async function getAllPendingCollectiveActivities(): Promise<CollectiveActivity[]> {
+  const {data} = await supabase
+    .from('collective_activities')
+    .select('*, profiles!inner(class_id, name, student_id, classes(name))')
+    .eq('status', 'pending')
     .order('created_at', {ascending: false})
 
   return Array.isArray(data) ? data : []
@@ -145,8 +156,20 @@ export async function updateHonorAward(id: string, updates: Partial<HonorAward>)
 export async function getPendingHonorAwards(): Promise<HonorAward[]> {
   const {data} = await supabase
     .from('honors_awards')
-    .select('*')
+    .select('*, profiles!inner(class_id, name, student_id, classes(name))')
     .eq('status', 'pending')
+    .order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+// 按班级获取待审核的荣誉获奖
+export async function getPendingHonorAwardsByClass(classId: string): Promise<HonorAward[]> {
+  const {data} = await supabase
+    .from('honors_awards')
+    .select('*, profiles!inner(class_id, name, student_id)')
+    .eq('status', 'pending')
+    .eq('profiles.class_id', classId)
     .order('created_at', {ascending: false})
 
   return Array.isArray(data) ? data : []
