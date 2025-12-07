@@ -3,13 +3,14 @@ import Taro, {useDidShow} from '@tarojs/taro'
 import {useAuth} from 'miaoda-auth-taro'
 import type React from 'react'
 import {useCallback, useState} from 'react'
-import {createSocialWork, getCurrentUser, getSocialWork} from '@/db/api'
+import {createSocialWork, deleteSocialWork, getCurrentUser, getSocialWork, updateSocialWork} from '@/db/api'
 import type {SocialWork} from '@/db/types'
 
 const SocialWorkPage: React.FC = () => {
   const {user} = useAuth({guard: true})
   const [works, setWorks] = useState<SocialWork[]>([])
   const [showAdd, setShowAdd] = useState(false)
+  const [editingWork, setEditingWork] = useState<SocialWork | null>(null)
   const [formData, setFormData] = useState({
     positionName: '',
     positionLevel: '',
@@ -64,33 +65,102 @@ const SocialWorkPage: React.FC = () => {
       const selectedPosition = positions[positionIndex]
       const score = selectedPosition.score
 
-      await createSocialWork({
-        user_id: profile.id,
-        position_name: selectedPosition.name,
-        position_level: selectedPosition.name,
-        start_date: formData.startDate,
-        end_date: formData.endDate,
-        score,
-        proof_images: null,
-        status: 'pending',
-        reviewed_by: null,
-        reviewed_at: null
-      })
+      // 如果是编辑模式
+      if (editingWork) {
+        // 显示确认对话框
+        Taro.showModal({
+          title: '确认修改',
+          content: `职位：${selectedPosition.name}\n重新计算的自评分数：${score}分\n\n修改后将重新进入待审核状态。`,
+          success: async (res) => {
+            if (res.confirm) {
+              await updateSocialWork(editingWork.id, {
+                position_name: selectedPosition.name,
+                position_level: selectedPosition.name,
+                start_date: formData.startDate,
+                end_date: formData.endDate,
+                score,
+                status: 'pending', // 重置为待审核
+                reviewed_by: null,
+                reviewed_at: null
+              })
 
-      Taro.showToast({title: '提交成功', icon: 'success'})
-      setShowAdd(false)
-      setFormData({
-        positionName: '',
-        positionLevel: '',
-        startDate: '',
-        endDate: ''
-      })
-      setPositionIndex(0)
-      loadData()
+              Taro.showToast({title: '修改成功，等待审核', icon: 'success', duration: 2000})
+              setShowAdd(false)
+              setEditingWork(null)
+              setFormData({
+                positionName: '',
+                positionLevel: '',
+                startDate: '',
+                endDate: ''
+              })
+              setPositionIndex(0)
+              loadData()
+            }
+          }
+        })
+      } else {
+        // 新增模式
+        await createSocialWork({
+          user_id: profile.id,
+          position_name: selectedPosition.name,
+          position_level: selectedPosition.name,
+          start_date: formData.startDate,
+          end_date: formData.endDate,
+          score,
+          proof_images: null,
+          status: 'pending',
+          reviewed_by: null,
+          reviewed_at: null
+        })
+
+        Taro.showToast({title: '提交成功', icon: 'success'})
+        setShowAdd(false)
+        setFormData({
+          positionName: '',
+          positionLevel: '',
+          startDate: '',
+          endDate: ''
+        })
+        setPositionIndex(0)
+        loadData()
+      }
     } catch (error) {
       console.error('提交失败:', error)
       Taro.showToast({title: '提交失败', icon: 'none'})
     }
+  }
+
+  const handleEdit = (work: SocialWork) => {
+    setEditingWork(work)
+    setFormData({
+      positionName: work.position_name,
+      positionLevel: work.position_level,
+      startDate: work.start_date,
+      endDate: work.end_date
+    })
+    // 设置职位索引
+    const posIndex = positions.findIndex((p) => p.name === work.position_name)
+    setPositionIndex(posIndex >= 0 ? posIndex : 0)
+    setShowAdd(true)
+  }
+
+  const handleDelete = (work: SocialWork) => {
+    Taro.showModal({
+      title: '确认删除',
+      content: `确定要删除"${work.position_name}"吗？`,
+      success: async (res) => {
+        if (res.confirm) {
+          try {
+            await deleteSocialWork(work.id)
+            Taro.showToast({title: '删除成功', icon: 'success'})
+            loadData()
+          } catch (error) {
+            console.error('删除失败:', error)
+            Taro.showToast({title: '删除失败', icon: 'none'})
+          }
+        }
+      }
+    })
   }
 
   const getStatusText = (status: string) => {
@@ -175,14 +245,24 @@ const SocialWorkPage: React.FC = () => {
                 <Button
                   className="flex-1 bg-muted text-foreground py-3 rounded break-keep text-base"
                   size="default"
-                  onClick={() => setShowAdd(false)}>
+                  onClick={() => {
+                    setShowAdd(false)
+                    setEditingWork(null)
+                    setFormData({
+                      positionName: '',
+                      positionLevel: '',
+                      startDate: '',
+                      endDate: ''
+                    })
+                    setPositionIndex(0)
+                  }}>
                   取消
                 </Button>
                 <Button
                   className="flex-1 bg-primary text-primary-foreground py-3 rounded break-keep text-base"
                   size="default"
                   onClick={handleSubmit}>
-                  提交
+                  {editingWork ? '保存修改' : '提交'}
                 </Button>
               </View>
             </View>
@@ -211,20 +291,52 @@ const SocialWorkPage: React.FC = () => {
             </View>
           ) : (
             works.map((work) => (
-              <View key={work.id} className="bg-card rounded-2xl p-4 mb-3 shadow">
-                <View className="flex flex-row items-center justify-between mb-2">
+              <View key={work.id} className="bg-card rounded-2xl p-4 mb-3 shadow-lg">
+                <View className="flex flex-row items-center justify-between mb-3">
                   <Text className="text-base font-bold text-foreground">{work.position_name}</Text>
                   <Text className={`text-sm font-medium ${getStatusColor(work.status)}`}>
                     {getStatusText(work.status)}
                   </Text>
                 </View>
+
                 <View className="mb-2">
                   <Text className="text-sm text-muted-foreground">
                     任职时间：{work.start_date} 至 {work.end_date}
                   </Text>
                 </View>
-                <View>
-                  <Text className="text-sm text-muted-foreground">得分：{work.score.toFixed(2)}分</Text>
+
+                {/* 分数展示 */}
+                <View className="bg-primary/5 rounded-lg p-3 mb-3">
+                  <View className="flex flex-row items-center justify-between mb-2">
+                    <Text className="text-sm text-muted-foreground">自评分数</Text>
+                    <Text className="text-base font-bold text-blue-600">{work.score.toFixed(2)}分</Text>
+                  </View>
+                  <View className="flex flex-row items-center justify-between">
+                    <Text className="text-sm text-muted-foreground">最终评审分数</Text>
+                    {work.status === 'approved' ? (
+                      <Text className="text-base font-bold text-primary">{work.score.toFixed(2)}分</Text>
+                    ) : work.status === 'rejected' ? (
+                      <Text className="text-base font-bold text-destructive">已拒绝</Text>
+                    ) : (
+                      <Text className="text-base font-bold text-orange-600">待审核</Text>
+                    )}
+                  </View>
+                </View>
+
+                {/* 编辑和删除按钮 */}
+                <View className="flex flex-row gap-3">
+                  <Button
+                    className="flex-1 bg-secondary text-secondary-foreground py-2 rounded break-keep text-sm"
+                    size="default"
+                    onClick={() => handleEdit(work)}>
+                    编辑
+                  </Button>
+                  <Button
+                    className="flex-1 bg-destructive text-destructive-foreground py-2 rounded break-keep text-sm"
+                    size="default"
+                    onClick={() => handleDelete(work)}>
+                    删除
+                  </Button>
                 </View>
               </View>
             ))

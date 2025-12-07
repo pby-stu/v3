@@ -129,35 +129,35 @@ const Home: React.FC = () => {
                   </View>
                   <View className="space-y-2">
                     <View className="bg-white rounded-lg p-3">
-                      <View className="flex flex-row items-center justify-between mb-1">
+                      <View className="flex flex-row items-center justify-between mb-2">
                         <Text className="text-xs text-muted-foreground">集体活动（满分5分）</Text>
                         <Text className="text-sm font-medium text-foreground">
                           {score.collectiveActivityScore.toFixed(2)}
                         </Text>
                       </View>
-                      <View className="flex flex-row items-center justify-between text-xs">
-                        <Text className="text-xs text-muted-foreground">自评分数</Text>
-                        <Text className="text-xs text-blue-600">{score.collectiveActivityScore.toFixed(2)}</Text>
+                      <View className="flex flex-row items-center justify-between">
+                        <Text className="text-xs text-blue-600">自评分数</Text>
+                        <Text className="text-xs text-blue-600">{score.collectiveActivitySelfScore.toFixed(2)}</Text>
                       </View>
                     </View>
                     <View className="bg-white rounded-lg p-3">
-                      <View className="flex flex-row items-center justify-between mb-1">
+                      <View className="flex flex-row items-center justify-between mb-2">
                         <Text className="text-xs text-muted-foreground">社会工作（满分2分）</Text>
                         <Text className="text-sm font-medium text-foreground">{score.socialWorkScore.toFixed(2)}</Text>
                       </View>
-                      <View className="flex flex-row items-center justify-between text-xs">
-                        <Text className="text-xs text-muted-foreground">自评分数</Text>
-                        <Text className="text-xs text-blue-600">{score.socialWorkScore.toFixed(2)}</Text>
+                      <View className="flex flex-row items-center justify-between">
+                        <Text className="text-xs text-blue-600">自评分数</Text>
+                        <Text className="text-xs text-blue-600">{score.socialWorkSelfScore.toFixed(2)}</Text>
                       </View>
                     </View>
                     <View className="bg-white rounded-lg p-3">
-                      <View className="flex flex-row items-center justify-between mb-1">
+                      <View className="flex flex-row items-center justify-between mb-2">
                         <Text className="text-xs text-muted-foreground">荣誉获奖（满分8分）</Text>
                         <Text className="text-sm font-medium text-foreground">{score.honorAwardScore.toFixed(2)}</Text>
                       </View>
-                      <View className="flex flex-row items-center justify-between text-xs">
-                        <Text className="text-xs text-muted-foreground">自评分数</Text>
-                        <Text className="text-xs text-blue-600">{score.honorAwardScore.toFixed(2)}</Text>
+                      <View className="flex flex-row items-center justify-between">
+                        <Text className="text-xs text-blue-600">自评分数</Text>
+                        <Text className="text-xs text-blue-600">{score.honorAwardSelfScore.toFixed(2)}</Text>
                       </View>
                     </View>
                   </View>

@@ -121,7 +121,10 @@ export interface ComprehensiveScore {
   intellectualScore: number // 智育成绩（70分）
   physicalScore: number // 体育成绩（10分）
   totalScore: number // 综测总分
-  collectiveActivityScore: number // 集体活动分
-  socialWorkScore: number // 社会工作分
-  honorAwardScore: number // 荣誉获奖分
+  collectiveActivityScore: number // 集体活动分（最终分数）
+  socialWorkScore: number // 社会工作分（最终分数）
+  honorAwardScore: number // 荣誉获奖分（最终分数）
+  collectiveActivitySelfScore: number // 集体活动自评分
+  socialWorkSelfScore: number // 社会工作自评分
+  honorAwardSelfScore: number // 荣誉获奖自评分
 }

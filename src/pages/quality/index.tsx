@@ -15,7 +15,10 @@ const Quality: React.FC = () => {
     honorCount: 0,
     collectiveScore: 0,
     socialScore: 0,
-    honorScore: 0
+    honorScore: 0,
+    collectiveSelfScore: 0,
+    socialSelfScore: 0,
+    honorSelfScore: 0
   })
 
   const loadData = useCallback(async () => {
@@ -36,6 +39,11 @@ const Quality: React.FC = () => {
         const approvedSocial = socialWorks.filter((s) => s.status === 'approved')
         const approvedHonors = honors.filter((h) => h.status === 'approved')
 
+        // 计算自评分数（所有记录的分数总和）
+        const collectiveSelfScore = activities.reduce((sum, a) => sum + a.score, 0)
+        const socialSelfScore = socialWorks.reduce((sum, s) => sum + s.score, 0)
+        const honorSelfScore = honors.reduce((sum, h) => sum + h.score, 0)
+
         setStats({
           collectiveCount: activities.length,
           socialCount: socialWorks.length,
@@ -51,7 +59,10 @@ const Quality: React.FC = () => {
           honorScore: Math.min(
             approvedHonors.reduce((sum, h) => sum + h.score, 0),
             8
-          )
+          ),
+          collectiveSelfScore: Math.min(collectiveSelfScore, 5),
+          socialSelfScore: Math.min(socialSelfScore, 2),
+          honorSelfScore: Math.min(honorSelfScore, 8)
         })
       }
     } catch (error) {
@@ -96,6 +107,13 @@ const Quality: React.FC = () => {
                 <Text className="text-xs text-muted-foreground">满分8分</Text>
               </View>
             </View>
+
+            {/* 说明文字 */}
+            <View className="mt-4 bg-primary/5 rounded-lg p-3">
+              <Text className="text-xs text-muted-foreground text-center">
+                素质拓展测评成绩 = 集体活动分（满分5分）+ 社会工作分（满分2分）+ 荣誉获奖分（满分8分）
+              </Text>
+            </View>
           </View>
 
           <View className="bg-card rounded-2xl p-6 mb-4 shadow-lg">
@@ -104,11 +122,16 @@ const Quality: React.FC = () => {
               <View
                 className="bg-primary/10 rounded-xl p-4 flex flex-row items-center justify-between"
                 onClick={() => navigateTo('/pages/quality/collective/index')}>
-                <View className="flex flex-row items-center">
+                <View className="flex flex-row items-center flex-1">
                   <View className="i-mdi-account-group text-3xl text-primary mr-3" />
-                  <View>
-                    <Text className="text-base font-medium text-foreground">集体活动</Text>
+                  <View className="flex-1">
+                    <Text className="text-base font-medium text-foreground mb-1">集体活动</Text>
                     <Text className="text-xs text-muted-foreground">已添加 {stats.collectiveCount} 条记录</Text>
+                    <View className="flex flex-row items-center mt-1">
+                      <Text className="text-xs text-blue-600">自评：{stats.collectiveSelfScore.toFixed(2)}分</Text>
+                      <Text className="text-xs text-muted-foreground mx-1">|</Text>
+                      <Text className="text-xs text-primary">最终：{stats.collectiveScore.toFixed(2)}分</Text>
+                    </View>
                   </View>
                 </View>
                 <View className="i-mdi-chevron-right text-2xl text-muted-foreground" />
@@ -117,11 +140,16 @@ const Quality: React.FC = () => {
               <View
                 className="bg-primary/10 rounded-xl p-4 flex flex-row items-center justify-between"
                 onClick={() => navigateTo('/pages/quality/social/index')}>
-                <View className="flex flex-row items-center">
+                <View className="flex flex-row items-center flex-1">
                   <View className="i-mdi-briefcase text-3xl text-primary mr-3" />
-                  <View>
-                    <Text className="text-base font-medium text-foreground">社会工作</Text>
+                  <View className="flex-1">
+                    <Text className="text-base font-medium text-foreground mb-1">社会工作</Text>
                     <Text className="text-xs text-muted-foreground">已添加 {stats.socialCount} 条记录</Text>
+                    <View className="flex flex-row items-center mt-1">
+                      <Text className="text-xs text-blue-600">自评：{stats.socialSelfScore.toFixed(2)}分</Text>
+                      <Text className="text-xs text-muted-foreground mx-1">|</Text>
+                      <Text className="text-xs text-primary">最终：{stats.socialScore.toFixed(2)}分</Text>
+                    </View>
                   </View>
                 </View>
                 <View className="i-mdi-chevron-right text-2xl text-muted-foreground" />
@@ -130,11 +158,16 @@ const Quality: React.FC = () => {
               <View
                 className="bg-primary/10 rounded-xl p-4 flex flex-row items-center justify-between"
                 onClick={() => navigateTo('/pages/quality/honor/index')}>
-                <View className="flex flex-row items-center">
+                <View className="flex flex-row items-center flex-1">
                   <View className="i-mdi-trophy text-3xl text-primary mr-3" />
-                  <View>
-                    <Text className="text-base font-medium text-foreground">荣誉获奖</Text>
+                  <View className="flex-1">
+                    <Text className="text-base font-medium text-foreground mb-1">荣誉获奖</Text>
                     <Text className="text-xs text-muted-foreground">已添加 {stats.honorCount} 条记录</Text>
+                    <View className="flex flex-row items-center mt-1">
+                      <Text className="text-xs text-blue-600">自评：{stats.honorSelfScore.toFixed(2)}分</Text>
+                      <Text className="text-xs text-muted-foreground mx-1">|</Text>
+                      <Text className="text-xs text-primary">最终：{stats.honorScore.toFixed(2)}分</Text>
+                    </View>
                   </View>
                 </View>
                 <View className="i-mdi-chevron-right text-2xl text-muted-foreground" />

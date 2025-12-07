@@ -283,6 +283,11 @@ export async function calculateComprehensiveScore(userId: string, semester: stri
     approvedActivities.reduce((sum, a) => sum + a.score, 0),
     5
   )
+  // 计算集体活动自评分数（所有记录的分数总和）
+  const collectiveActivitySelfScore = Math.min(
+    activities.filter((a) => a.semester === semester).reduce((sum, a) => sum + a.score, 0),
+    5
+  )
 
   // 获取社会工作分数
   const socialWorks = await getSocialWork(userId)
@@ -291,12 +296,22 @@ export async function calculateComprehensiveScore(userId: string, semester: stri
     approvedSocialWorks.reduce((sum, w) => sum + w.score, 0),
     2
   )
+  // 计算社会工作自评分数（所有记录的分数总和）
+  const socialWorkSelfScore = Math.min(
+    socialWorks.reduce((sum, w) => sum + w.score, 0),
+    2
+  )
 
   // 获取荣誉获奖分数
   const awards = await getHonorAwards(userId)
   const approvedAwards = awards.filter((a) => a.status === 'approved')
   const honorAwardScore = Math.min(
     approvedAwards.reduce((sum, a) => sum + a.score, 0),
+    8
+  )
+  // 计算荣誉获奖自评分数（所有记录的分数总和）
+  const honorAwardSelfScore = Math.min(
+    awards.reduce((sum, a) => sum + a.score, 0),
     8
   )
 
@@ -336,7 +351,10 @@ export async function calculateComprehensiveScore(userId: string, semester: stri
     totalScore,
     collectiveActivityScore,
     socialWorkScore,
-    honorAwardScore
+    honorAwardScore,
+    collectiveActivitySelfScore,
+    socialWorkSelfScore,
+    honorAwardSelfScore
   }
 }
 
