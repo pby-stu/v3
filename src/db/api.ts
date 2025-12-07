@@ -8,6 +8,7 @@ import type {
   Grade,
   HonorAward,
   ImageFingerprint,
+  LaborActivity,
   MoralEvaluation,
   Profile,
   SocialWork
@@ -419,4 +420,77 @@ export async function getUserImageFingerprints(userId: string): Promise<ImageFin
     .order('uploaded_at', {ascending: false})
 
   return Array.isArray(data) ? data : []
+}
+
+// ==================== 劳动教育活动相关 ====================
+
+/**
+ * 获取用户的劳动教育活动记录
+ * @param userId 用户ID
+ * @returns 劳动教育活动列表
+ */
+export async function getLaborActivities(userId: string): Promise<LaborActivity[]> {
+  const {data} = await supabase
+    .from('labor_activities')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
+}
+
+/**
+ * 创建劳动教育活动记录
+ */
+export async function createLaborActivity(activity: {
+  user_id: string
+  category: string
+  activity_name: string
+  activity_type: string
+  proof_images: string[]
+  score: number
+}): Promise<LaborActivity | null> {
+  const {data} = await supabase
+    .from('labor_activities')
+    .insert({
+      user_id: activity.user_id,
+      category: activity.category,
+      activity_name: activity.activity_name,
+      activity_type: activity.activity_type,
+      proof_images: activity.proof_images,
+      score: activity.score,
+      final_score: 0,
+      status: 'pending'
+    })
+    .select()
+    .maybeSingle()
+
+  return data
+}
+
+/**
+ * 更新劳动教育活动记录
+ */
+export async function updateLaborActivity(
+  id: string,
+  updates: {
+    category?: string
+    activity_name?: string
+    activity_type?: string
+    proof_images?: string[]
+    score?: number
+    status?: string
+  }
+): Promise<LaborActivity | null> {
+  const {data} = await supabase.from('labor_activities').update(updates).eq('id', id).select().maybeSingle()
+
+  return data
+}
+
+/**
+ * 删除劳动教育活动记录
+ */
+export async function deleteLaborActivity(id: string): Promise<boolean> {
+  const {error} = await supabase.from('labor_activities').delete().eq('id', id)
+  return !error
 }

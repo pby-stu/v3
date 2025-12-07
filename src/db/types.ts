@@ -128,3 +128,16 @@ export interface ComprehensiveScore {
   socialWorkSelfScore: number // 社会工作自评分
   honorAwardSelfScore: number // 荣誉获奖自评分
 }
+
+export interface LaborActivity {
+  id: string
+  user_id: string
+  category: string // 活动类别：日常生活劳动/生产劳动/公益服务劳动
+  activity_name: string // 活动名称
+  activity_type: string // 活动类型
+  proof_images: string[] | null // 证明图片
+  score: number // 自评分数
+  final_score: number // 最终分数
+  status: string // 审核状态：pending/approved/rejected
+  created_at: string
+}
