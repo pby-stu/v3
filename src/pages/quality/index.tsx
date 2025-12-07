@@ -1,10 +1,12 @@
-import {ScrollView, Text, View} from '@tarojs/components'
+import {Button, ScrollView, Text, View} from '@tarojs/components'
 import Taro, {useDidShow} from '@tarojs/taro'
 import {useAuth} from 'miaoda-auth-taro'
 import type React from 'react'
 import {useCallback, useState} from 'react'
 import {getCollectiveActivities, getCurrentUser, getHonorAwards, getSocialWork} from '@/db/api'
 import type {Profile} from '@/db/types'
+import type {SortOption} from '@/types/report'
+import {collectFullReportData} from '@/utils/reportData'
 
 const Quality: React.FC = () => {
   const {user} = useAuth({guard: true})
@@ -76,6 +78,104 @@ const Quality: React.FC = () => {
 
   const navigateTo = (url: string) => {
     Taro.navigateTo({url})
+  }
+
+  // 导出报告
+  const handleExport = async (sortBy: SortOption) => {
+    if (!user) return
+
+    try {
+      Taro.showLoading({title: '正在生成报告...'})
+
+      // 收集数据
+      const reportData = await collectFullReportData(user.id, sortBy)
+
+      // 调用Edge Function生成文档
+      const supabaseUrl = process.env.TARO_APP_SUPABASE_URL
+      const response = await fetch(`${supabaseUrl}/functions/v1/export-quality-labor-report`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(reportData)
+      })
+
+      if (!response.ok) {
+        throw new Error('生成报告失败')
+      }
+
+      // 获取文档数据
+      const blob = await response.blob()
+      const reader = new FileReader()
+
+      reader.onload = () => {
+        const base64 = (reader.result as string).split(',')[1]
+        const fileName = `综合测评报告_${reportData.studentName}_${Date.now()}.docx`
+
+        // 保存文件
+        const fs = Taro.getFileSystemManager()
+        const filePath = `${Taro.env.USER_DATA_PATH}/${fileName}`
+
+        fs.writeFile({
+          filePath,
+          data: base64,
+          encoding: 'base64',
+          success: () => {
+            Taro.hideLoading()
+            Taro.showModal({
+              title: '报告生成成功',
+              content: '是否立即打开查看？',
+              success: (res) => {
+                if (res.confirm) {
+                  Taro.openDocument({
+                    filePath,
+                    fileType: 'docx',
+                    success: () => {
+                      console.log('打开文档成功')
+                    },
+                    fail: (err) => {
+                      console.error('打开文档失败:', err)
+                      Taro.showToast({
+                        title: '打开文档失败',
+                        icon: 'none'
+                      })
+                    }
+                  })
+                }
+              }
+            })
+          },
+          fail: (err) => {
+            console.error('保存文件失败:', err)
+            Taro.hideLoading()
+            Taro.showToast({
+              title: '保存文件失败',
+              icon: 'none'
+            })
+          }
+        })
+      }
+
+      reader.readAsDataURL(blob)
+    } catch (error) {
+      console.error('导出报告失败:', error)
+      Taro.hideLoading()
+      Taro.showToast({
+        title: '导出报告失败',
+        icon: 'none'
+      })
+    }
+  }
+
+  // 显示导出选项
+  const showExportOptions = () => {
+    Taro.showActionSheet({
+      itemList: ['按时间顺序导出', '按类别顺序导出'],
+      success: (res) => {
+        const sortBy: SortOption = res.tapIndex === 0 ? 'time' : 'category'
+        handleExport(sortBy)
+      }
+    })
   }
 
   const totalScore = stats.collectiveScore + stats.socialScore + stats.honorScore
@@ -190,6 +290,21 @@ const Quality: React.FC = () => {
             <Text className="text-sm text-muted-foreground leading-relaxed">
               素质拓展测评成绩 = 集体活动分（满分5分）+ 社会工作分（满分2分）+ 荣誉获奖分（满分8分）
             </Text>
+          </View>
+
+          {/* 导出报告按钮 */}
+          <View className="bg-card rounded-2xl p-4 mb-4">
+            <Text className="text-lg font-bold text-foreground mb-3">报告导出</Text>
+            <Button
+              className="w-full bg-primary text-white py-4 rounded break-keep text-base"
+              size="default"
+              onClick={showExportOptions}>
+              <View className="flex flex-row items-center justify-center">
+                <View className="i-mdi-file-export text-xl mr-2" />
+                <Text className="text-white">导出素质拓展+劳育报告</Text>
+              </View>
+            </Button>
+            <Text className="text-xs text-muted-foreground mt-2 text-center">支持按时间或类别排序，生成Word文档</Text>
           </View>
         </View>
       </ScrollView>
