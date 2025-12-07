@@ -122,6 +122,21 @@ const Home: React.FC = () => {
 
                 {/* 素质拓展成绩 */}
                 <Text className="text-base font-bold text-foreground mb-3">素质拓展成绩（满分15分）</Text>
+
+                {/* 自评总分展示 */}
+                <View className="bg-blue-50 rounded-lg p-3 mb-3">
+                  <View className="flex flex-row items-center justify-between">
+                    <Text className="text-sm text-blue-600 font-medium">自评总分</Text>
+                    <Text className="text-lg font-bold text-blue-600">
+                      {(
+                        score.collectiveActivitySelfScore +
+                        score.socialWorkSelfScore +
+                        score.honorAwardSelfScore
+                      ).toFixed(2)}
+                    </Text>
+                  </View>
+                </View>
+
                 <View className="bg-primary/5 rounded-lg p-4 mb-2">
                   <View className="flex flex-row items-center justify-between mb-3">
                     <Text className="text-sm text-foreground font-medium">操行成绩</Text>

@@ -86,10 +86,21 @@ const Quality: React.FC = () => {
         <View className="p-4">
           <View className="bg-card rounded-2xl p-6 mb-4 shadow-lg">
             <Text className="text-xl font-bold text-foreground mb-4">素质拓展测评</Text>
+
+            {/* 自评总分 */}
+            <View className="bg-blue-50 rounded-xl p-4 mb-3">
+              <Text className="text-center text-3xl font-bold text-blue-600 mb-1">
+                {(stats.collectiveSelfScore + stats.socialSelfScore + stats.honorSelfScore).toFixed(2)}
+              </Text>
+              <Text className="text-center text-sm text-muted-foreground">素质拓展自评总分（满分15分）</Text>
+            </View>
+
+            {/* 最终总分 */}
             <View className="bg-primary/10 rounded-xl p-4 mb-4">
               <Text className="text-center text-3xl font-bold text-primary mb-1">{totalScore.toFixed(2)}</Text>
-              <Text className="text-center text-sm text-muted-foreground">素质拓展总分（满分15分）</Text>
+              <Text className="text-center text-sm text-muted-foreground">素质拓展最终总分（满分15分）</Text>
             </View>
+
             <View className="grid grid-cols-3 gap-3">
               <View className="bg-muted rounded-lg p-3">
                 <Text className="text-xs text-muted-foreground mb-1">集体活动</Text>

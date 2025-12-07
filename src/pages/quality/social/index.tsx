@@ -1,10 +1,11 @@
-import {Button, Picker, ScrollView, Text, View} from '@tarojs/components'
+import {Button, Image, Picker, ScrollView, Text, View} from '@tarojs/components'
 import Taro, {useDidShow} from '@tarojs/taro'
 import {useAuth} from 'miaoda-auth-taro'
 import type React from 'react'
 import {useCallback, useState} from 'react'
 import {createSocialWork, deleteSocialWork, getCurrentUser, getSocialWork, updateSocialWork} from '@/db/api'
 import type {SocialWork} from '@/db/types'
+import {chooseAndUploadImages} from '@/utils/upload'
 
 const SocialWorkPage: React.FC = () => {
   const {user} = useAuth({guard: true})
@@ -15,7 +16,8 @@ const SocialWorkPage: React.FC = () => {
     positionName: '',
     positionLevel: '',
     startDate: '',
-    endDate: ''
+    endDate: '',
+    proofImages: [] as string[]
   })
 
   const positions = [
@@ -52,9 +54,28 @@ const SocialWorkPage: React.FC = () => {
     loadData()
   })
 
+  const handleImageUpload = async () => {
+    try {
+      const urls = await chooseAndUploadImages(9 - formData.proofImages.length)
+      setFormData({...formData, proofImages: [...formData.proofImages, ...urls]})
+    } catch (error) {
+      console.error('上传失败:', error)
+    }
+  }
+
+  const handleRemoveImage = (index: number) => {
+    const newImages = formData.proofImages.filter((_, i) => i !== index)
+    setFormData({...formData, proofImages: newImages})
+  }
+
   const handleSubmit = async () => {
     if (!formData.startDate || !formData.endDate) {
       Taro.showToast({title: '请选择任职时间', icon: 'none'})
+      return
+    }
+
+    if (formData.proofImages.length === 0) {
+      Taro.showToast({title: '请上传证明图片', icon: 'none'})
       return
     }
 
@@ -79,6 +100,7 @@ const SocialWorkPage: React.FC = () => {
                 start_date: formData.startDate,
                 end_date: formData.endDate,
                 score,
+                proof_images: formData.proofImages,
                 status: 'pending', // 重置为待审核
                 reviewed_by: null,
                 reviewed_at: null
@@ -91,7 +113,8 @@ const SocialWorkPage: React.FC = () => {
                 positionName: '',
                 positionLevel: '',
                 startDate: '',
-                endDate: ''
+                endDate: '',
+                proofImages: []
               })
               setPositionIndex(0)
               loadData()
@@ -107,7 +130,7 @@ const SocialWorkPage: React.FC = () => {
           start_date: formData.startDate,
           end_date: formData.endDate,
           score,
-          proof_images: null,
+          proof_images: formData.proofImages,
           status: 'pending',
           reviewed_by: null,
           reviewed_at: null
@@ -119,7 +142,8 @@ const SocialWorkPage: React.FC = () => {
           positionName: '',
           positionLevel: '',
           startDate: '',
-          endDate: ''
+          endDate: '',
+          proofImages: []
         })
         setPositionIndex(0)
         loadData()
@@ -136,7 +160,8 @@ const SocialWorkPage: React.FC = () => {
       positionName: work.position_name,
       positionLevel: work.position_level,
       startDate: work.start_date,
-      endDate: work.end_date
+      endDate: work.end_date,
+      proofImages: work.proof_images || []
     })
     // 设置职位索引
     const posIndex = positions.findIndex((p) => p.name === work.position_name)
@@ -235,6 +260,31 @@ const SocialWorkPage: React.FC = () => {
                 </Picker>
               </View>
 
+              {/* 证明图片上传 */}
+              <View className="mb-4">
+                <Text className="text-sm font-medium text-foreground mb-2">证明图片（必填）</Text>
+                <View className="flex flex-row flex-wrap gap-2">
+                  {formData.proofImages.map((url, index) => (
+                    <View key={index} className="relative w-20 h-20">
+                      <Image src={url} mode="aspectFill" className="w-full h-full rounded" />
+                      <View
+                        className="absolute top-0 right-0 bg-destructive rounded-full w-5 h-5 flex items-center justify-center"
+                        onClick={() => handleRemoveImage(index)}>
+                        <Text className="text-white text-xs">×</Text>
+                      </View>
+                    </View>
+                  ))}
+                  {formData.proofImages.length < 9 && (
+                    <View
+                      className="w-20 h-20 border-2 border-dashed border-border rounded flex items-center justify-center"
+                      onClick={handleImageUpload}>
+                      <Text className="text-muted-foreground text-2xl">+</Text>
+                    </View>
+                  )}
+                </View>
+                <Text className="text-xs text-muted-foreground mt-1">最多上传9张图片</Text>
+              </View>
+
               <View className="bg-muted rounded-lg p-3 mb-4">
                 <Text className="text-xs text-muted-foreground">
                   注意：任期满1学年计全分，未满1学年减半加分。相关任职只计最高分，不累计。
@@ -252,7 +302,8 @@ const SocialWorkPage: React.FC = () => {
                       positionName: '',
                       positionLevel: '',
                       startDate: '',
-                      endDate: ''
+                      endDate: '',
+                      proofImages: []
                     })
                     setPositionIndex(0)
                   }}>
