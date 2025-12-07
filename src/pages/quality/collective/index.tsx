@@ -3,7 +3,13 @@ import Taro, {useDidShow} from '@tarojs/taro'
 import {useAuth} from 'miaoda-auth-taro'
 import type React from 'react'
 import {useCallback, useState} from 'react'
-import {createCollectiveActivity, getCollectiveActivities, getCurrentUser} from '@/db/api'
+import {
+  createCollectiveActivity,
+  deleteCollectiveActivity,
+  getCollectiveActivities,
+  getCurrentUser,
+  updateCollectiveActivity
+} from '@/db/api'
 import type {CollectiveActivity} from '@/db/types'
 import {chooseAndUploadImages} from '@/utils/upload'
 
@@ -11,6 +17,7 @@ const CollectiveActivityPage: React.FC = () => {
   const {user} = useAuth({guard: true})
   const [activities, setActivities] = useState<CollectiveActivity[]>([])
   const [showAdd, setShowAdd] = useState(false)
+  const [editingActivity, setEditingActivity] = useState<CollectiveActivity | null>(null)
   const [formData, setFormData] = useState({
     activityName: '',
     activityLevel: 'school',
@@ -75,43 +82,115 @@ const CollectiveActivityPage: React.FC = () => {
       else if (level === 'college') score = 0.2
       else if (level === 'class') score = 0.1
 
-      // 显示确认对话框，展示自评分数
-      Taro.showModal({
-        title: '确认提交',
-        content: `活动级别：${activityLevels[levelIndex]}\n自评分数：${score}分\n\n提交后将进入待审核状态，班长审核通过后得到最终成绩。`,
-        success: async (res) => {
-          if (res.confirm) {
-            await createCollectiveActivity({
-              user_id: profile.id,
-              activity_name: formData.activityName,
-              activity_level: level,
-              activity_date: formData.activityDate || null,
-              semester: formData.semester,
-              score,
-              proof_images: formData.proofImages,
-              status: 'pending',
-              reviewed_by: null,
-              reviewed_at: null
-            })
+      // 如果是编辑模式
+      if (editingActivity) {
+        // 显示确认对话框
+        Taro.showModal({
+          title: '确认修改',
+          content: `活动级别：${activityLevels[levelIndex]}\n重新计算的自评分数：${score}分\n\n修改后将重新进入待审核状态。`,
+          success: async (res) => {
+            if (res.confirm) {
+              await updateCollectiveActivity(editingActivity.id, {
+                activity_name: formData.activityName,
+                activity_level: level,
+                activity_date: formData.activityDate || null,
+                semester: formData.semester,
+                score,
+                proof_images: formData.proofImages,
+                status: 'pending', // 重置为待审核
+                reviewed_by: null,
+                reviewed_at: null
+              })
 
-            Taro.showToast({title: '提交成功，等待班长审核', icon: 'success', duration: 2000})
-            setShowAdd(false)
-            setFormData({
-              activityName: '',
-              activityLevel: 'school',
-              activityDate: '',
-              semester: '2024-2025-1',
-              proofImages: []
-            })
-            setLevelIndex(0)
-            loadData()
+              Taro.showToast({title: '修改成功，等待班长审核', icon: 'success', duration: 2000})
+              setShowAdd(false)
+              setEditingActivity(null)
+              setFormData({
+                activityName: '',
+                activityLevel: 'school',
+                activityDate: '',
+                semester: '2024-2025-1',
+                proofImages: []
+              })
+              setLevelIndex(0)
+              loadData()
+            }
           }
-        }
-      })
+        })
+      } else {
+        // 新增模式
+        // 显示确认对话框，展示自评分数
+        Taro.showModal({
+          title: '确认提交',
+          content: `活动级别：${activityLevels[levelIndex]}\n自评分数：${score}分\n\n提交后将进入待审核状态，班长审核通过后得到最终成绩。`,
+          success: async (res) => {
+            if (res.confirm) {
+              await createCollectiveActivity({
+                user_id: profile.id,
+                activity_name: formData.activityName,
+                activity_level: level,
+                activity_date: formData.activityDate || null,
+                semester: formData.semester,
+                score,
+                proof_images: formData.proofImages,
+                status: 'pending',
+                reviewed_by: null,
+                reviewed_at: null
+              })
+
+              Taro.showToast({title: '提交成功，等待班长审核', icon: 'success', duration: 2000})
+              setShowAdd(false)
+              setFormData({
+                activityName: '',
+                activityLevel: 'school',
+                activityDate: '',
+                semester: '2024-2025-1',
+                proofImages: []
+              })
+              setLevelIndex(0)
+              loadData()
+            }
+          }
+        })
+      }
     } catch (error) {
       console.error('提交失败:', error)
       Taro.showToast({title: '提交失败', icon: 'none'})
     }
+  }
+
+  const handleEdit = (activity: CollectiveActivity) => {
+    setEditingActivity(activity)
+    setFormData({
+      activityName: activity.activity_name,
+      activityLevel: activity.activity_level,
+      activityDate: activity.activity_date || '',
+      semester: activity.semester,
+      proofImages: activity.proof_images || []
+    })
+    // 设置级别索引
+    const index = activityLevelValues.indexOf(activity.activity_level)
+    setLevelIndex(index >= 0 ? index : 0)
+    setShowAdd(true)
+  }
+
+  const handleDelete = (activity: CollectiveActivity) => {
+    Taro.showModal({
+      title: '确认删除',
+      content: `确定要删除"${activity.activity_name}"吗？`,
+      success: async (res) => {
+        if (res.confirm) {
+          try {
+            await deleteCollectiveActivity(activity.id)
+            Taro.showToast({title: '删除成功', icon: 'success'})
+            loadData()
+          } catch (error) {
+            console.error('删除失败:', error)
+            Taro.showToast({title: '删除失败', icon: 'none'})
+          }
+        }
+      }
+    })
   }
 
   const getStatusText = (status: string) => {
@@ -225,14 +304,25 @@ const CollectiveActivityPage: React.FC = () => {
                 <Button
                   className="flex-1 bg-muted text-foreground py-3 rounded break-keep text-base"
                   size="default"
-                  onClick={() => setShowAdd(false)}>
+                  onClick={() => {
+                    setShowAdd(false)
+                    setEditingActivity(null)
+                    setFormData({
+                      activityName: '',
+                      activityLevel: 'school',
+                      activityDate: '',
+                      semester: '2024-2025-1',
+                      proofImages: []
+                    })
+                    setLevelIndex(0)
+                  }}>
                   取消
                 </Button>
                 <Button
                   className="flex-1 bg-primary text-primary-foreground py-3 rounded break-keep text-base"
                   size="default"
                   onClick={handleSubmit}>
-                  提交
+                  {editingActivity ? '保存修改' : '提交'}
                 </Button>
               </View>
             </View>
@@ -261,29 +351,66 @@ const CollectiveActivityPage: React.FC = () => {
             </View>
           ) : (
             activities.map((activity) => (
-              <View key={activity.id} className="bg-card rounded-2xl p-4 mb-3 shadow">
-                <View className="flex flex-row items-center justify-between mb-2">
+              <View key={activity.id} className="bg-card rounded-2xl p-4 mb-3 shadow-lg">
+                <View className="flex flex-row items-center justify-between mb-3">
                   <Text className="text-base font-bold text-foreground">{activity.activity_name}</Text>
                   <Text className={`text-sm font-medium ${getStatusColor(activity.status)}`}>
                     {getStatusText(activity.status)}
                   </Text>
                 </View>
+
                 <View className="mb-2">
                   <Text className="text-sm text-muted-foreground">级别：{getLevelText(activity.activity_level)}</Text>
                 </View>
                 <View className="mb-2">
                   <Text className="text-sm text-muted-foreground">学期：{activity.semester}</Text>
                 </View>
-                <View className="mb-2">
-                  <Text className="text-sm text-muted-foreground">得分：{activity.score.toFixed(2)}分</Text>
+
+                {/* 分数展示 */}
+                <View className="bg-primary/5 rounded-lg p-3 mb-3">
+                  <View className="flex flex-row items-center justify-between mb-2">
+                    <Text className="text-sm text-muted-foreground">自评分数</Text>
+                    <Text className="text-base font-bold text-blue-600">{activity.score.toFixed(2)}分</Text>
+                  </View>
+                  <View className="flex flex-row items-center justify-between">
+                    <Text className="text-sm text-muted-foreground">最终评审分数</Text>
+                    {activity.status === 'approved' ? (
+                      <Text className="text-base font-bold text-primary">{activity.score.toFixed(2)}分</Text>
+                    ) : activity.status === 'rejected' ? (
+                      <Text className="text-base font-bold text-destructive">已拒绝</Text>
+                    ) : (
+                      <Text className="text-base font-bold text-orange-600">待审核</Text>
+                    )}
+                  </View>
                 </View>
+
+                {/* 证明照片 */}
                 {activity.proof_images && activity.proof_images.length > 0 && (
-                  <View className="grid grid-cols-3 gap-2">
-                    {activity.proof_images.map((url, index) => (
-                      <Image key={index} src={url} mode="aspectFill" className="w-full h-20 rounded" />
-                    ))}
+                  <View className="mb-3">
+                    <Text className="text-sm font-medium text-foreground mb-2">证明照片：</Text>
+                    <View className="grid grid-cols-3 gap-2">
+                      {activity.proof_images.map((url, index) => (
+                        <Image key={index} src={url} mode="aspectFill" className="w-full h-20 rounded" />
+                      ))}
+                    </View>
                   </View>
                 )}
+
+                {/* 编辑和删除按钮 */}
+                <View className="flex flex-row gap-3">
+                  <Button
+                    className="flex-1 bg-secondary text-secondary-foreground py-2 rounded break-keep text-sm"
+                    size="default"
+                    onClick={() => handleEdit(activity)}>
+                    编辑
+                  </Button>
+                  <Button
+                    className="flex-1 bg-destructive text-destructive-foreground py-2 rounded break-keep text-sm"
+                    size="default"
+                    onClick={() => handleDelete(activity)}>
+                    删除
+                  </Button>
+                </View>
               </View>
             ))
           )}

@@ -85,6 +85,12 @@ export async function updateCollectiveActivity(id: string, updates: Partial<Coll
   return !error
 }
 
+export async function deleteCollectiveActivity(id: string): Promise<boolean> {
+  const {error} = await supabase.from('collective_activities').delete().eq('id', id)
+
+  return !error
+}
+
 export async function getPendingCollectiveActivities(classId: string): Promise<CollectiveActivity[]> {
   const {data} = await supabase
     .from('collective_activities')
@@ -130,6 +136,12 @@ export async function updateSocialWork(id: string, updates: Partial<SocialWork>)
   return !error
 }
 
+export async function deleteSocialWork(id: string): Promise<boolean> {
+  const {error} = await supabase.from('social_work').delete().eq('id', id)
+
+  return !error
+}
+
 // ============ 荣誉获奖相关 ============
 export async function getHonorAwards(userId: string): Promise<HonorAward[]> {
   const {data} = await supabase
@@ -149,6 +161,12 @@ export async function createHonorAward(award: Omit<HonorAward, 'id' | 'created_a
 
 export async function updateHonorAward(id: string, updates: Partial<HonorAward>): Promise<boolean> {
   const {error} = await supabase.from('honors_awards').update(updates).eq('id', id)
+
+  return !error
+}
+
+export async function deleteHonorAward(id: string): Promise<boolean> {
+  const {error} = await supabase.from('honors_awards').delete().eq('id', id)
 
   return !error
 }
