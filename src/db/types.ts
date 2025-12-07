@@ -101,6 +101,18 @@ export interface AwardCatalog {
   created_at: string
 }
 
+// 图片指纹类型
+export interface ImageFingerprint {
+  id: string
+  fingerprint: string
+  file_path: string
+  file_size: number
+  uploaded_by: string | null
+  uploaded_at: string
+  usage_type: string | null
+  usage_id: string | null
+}
+
 // 综测计算结果类型
 export interface ComprehensiveScore {
   userId: string

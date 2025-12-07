@@ -7,6 +7,7 @@ import type {
   ComprehensiveScore,
   Grade,
   HonorAward,
+  ImageFingerprint,
   MoralEvaluation,
   Profile,
   SocialWork
@@ -296,4 +297,67 @@ export async function calculateComprehensiveScore(userId: string, semester: stri
     socialWorkScore,
     honorAwardScore
   }
+}
+
+// ============ 图片指纹相关 ============
+
+/**
+ * 检查图片指纹是否已存在
+ * @param fingerprint 图片MD5指纹
+ * @returns 如果存在返回指纹记录，否则返回null
+ */
+export async function checkImageFingerprint(fingerprint: string): Promise<ImageFingerprint | null> {
+  const {data} = await supabase.from('image_fingerprints').select('*').eq('fingerprint', fingerprint).maybeSingle()
+
+  return data
+}
+
+/**
+ * 保存图片指纹
+ * @param fingerprint 图片指纹信息
+ * @returns 是否保存成功
+ */
+export async function saveImageFingerprint(
+  fingerprint: Omit<ImageFingerprint, 'id' | 'uploaded_at'>
+): Promise<boolean> {
+  const {error} = await supabase.from('image_fingerprints').insert(fingerprint)
+
+  return !error
+}
+
+/**
+ * 删除图片指纹
+ * @param fingerprint 图片MD5指纹
+ * @returns 是否删除成功
+ */
+export async function deleteImageFingerprint(fingerprint: string): Promise<boolean> {
+  const {error} = await supabase.from('image_fingerprints').delete().eq('fingerprint', fingerprint)
+
+  return !error
+}
+
+/**
+ * 根据文件路径删除图片指纹
+ * @param filePath 文件路径
+ * @returns 是否删除成功
+ */
+export async function deleteImageFingerprintByPath(filePath: string): Promise<boolean> {
+  const {error} = await supabase.from('image_fingerprints').delete().eq('file_path', filePath)
+
+  return !error
+}
+
+/**
+ * 获取用户上传的所有图片指纹
+ * @param userId 用户ID
+ * @returns 图片指纹列表
+ */
+export async function getUserImageFingerprints(userId: string): Promise<ImageFingerprint[]> {
+  const {data} = await supabase
+    .from('image_fingerprints')
+    .select('*')
+    .eq('uploaded_by', userId)
+    .order('uploaded_at', {ascending: false})
+
+  return Array.isArray(data) ? data : []
 }
