@@ -1,14 +1,16 @@
-// babel-preset-taro 更多选项和默认值：
-// https://github.com/NervJS/taro/blob/next/packages/babel-preset-taro/README.md
 module.exports = {
   presets: [
     [
-      'taro',
+      '@babel/preset-env',
       {
-        framework: 'react',
-        ts: true
+        targets: '> 0.25%, not dead'
       }
-    ]
+    ],
+    '@babel/preset-react',
+    '@babel/preset-typescript'
   ],
-  plugins: []
+  plugins: [
+    ['@babel/plugin-proposal-decorators', { legacy: true }],
+    '@babel/plugin-proposal-class-properties' // 这个插件也可以一起使用
+  ]
 }

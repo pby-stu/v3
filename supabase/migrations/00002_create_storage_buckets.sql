@@ -33,4 +33,4 @@ CREATE POLICY "所有人可以查看图片" ON storage.objects
 -- 允许用户删除自己上传的图片
 CREATE POLICY "用户可以删除自己的图片" ON storage.objects
     FOR DELETE TO authenticated
-    USING (bucket_id = 'app-81slu2z28iyp_proofs' AND auth.uid()::text = owner);
+    USING (bucket_id = 'app-81slu2z28iyp_proofs' AND auth.uid()::uuid = owner);

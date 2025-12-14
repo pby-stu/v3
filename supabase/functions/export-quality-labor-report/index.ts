@@ -30,19 +30,21 @@ interface ReportData {
       level: string
       date: string
       score: number
-      proofImages: string[]
+      hours?: number
+      role?: string
+      certificateImages: string[]
     }>
-    socialWorks: Array<{
-      positionName: string
+    socialWork: Array<{
+      roleName: string
       level: string
+      department: string
       startDate: string
       endDate: string
       score: number
-      proofImages: string[]
+      certificateImages: string[]
     }>
-    honorAwards: Array<{
-      awardName: string
-      category: string
+    honors: Array<{
+      honorName: string
       level: string
       date: string
       ranking?: string
@@ -57,225 +59,250 @@ interface ReportData {
   labor: {
     activities: Array<{
       activityName: string
-      category: string
-      type: string
+      date: string
+      hours: number
       score: number
-      proofImages: string[]
+      campus: string
+      certificateImages: string[]
     }>
+    totalHours: number
     totalScore: number
-    categoryScores: {[key: string]: number}
-  }
-  generatedAt: string
-}
-
-// 下载图片并转换为Buffer
-async function downloadImage(url: string): Promise<Uint8Array | null> {
-  try {
-    const response = await fetch(url)
-    if (!response.ok) return null
-    const arrayBuffer = await response.arrayBuffer()
-    return new Uint8Array(arrayBuffer)
-  } catch (error) {
-    console.error('下载图片失败:', url, error)
-    return null
   }
 }
 
-// 创建标题段落
-function createHeading(text: string, level: HeadingLevel): Paragraph {
+// 工具函数：创建标题段落
+function createHeading(text: string, level: HeadingLevel = HeadingLevel.HEADING_1) {
   return new Paragraph({
     text,
     heading: level,
-    alignment: AlignmentType.CENTER,
-    spacing: {before: 200, after: 200}
+    spacing: {after: 200},
+    alignment: AlignmentType.LEFT
   })
 }
 
-// 创建普通段落
-function createParagraph(text: string, bold: boolean = false): Paragraph {
+// 工具函数：创建普通段落
+function createParagraph(text: string, bold = false) {
   return new Paragraph({
     children: [
       new TextRun({
         text,
-        bold,
-        size: 24
+        bold
       })
     ],
-    spacing: {before: 100, after: 100}
+    spacing: {after: 100},
+    alignment: AlignmentType.LEFT
   })
 }
 
-// 创建图片段落
-async function createImageParagraph(imageUrl: string): Promise<Paragraph | null> {
-  const imageData = await downloadImage(imageUrl)
-  if (!imageData) return null
-
-  return new Paragraph({
+// 工具函数：创建表格单元格
+function createCell(text: string, options: {bold?: boolean; width?: number; center?: boolean} = {}) {
+  return new TableCell({
+    width: {
+      size: options.width ?? 2000,
+      type: WidthType.DXA
+    },
     children: [
-      new ImageRun({
-        data: imageData,
-        transformation: {
-          width: 400,
-          height: 300
-        }
+      new Paragraph({
+        children: [
+          new TextRun({
+            text,
+            bold: options.bold ?? false
+          })
+        ],
+        alignment: options.center ? AlignmentType.CENTER : AlignmentType.LEFT
       })
-    ],
-    alignment: AlignmentType.CENTER,
-    spacing: {before: 100, after: 100}
+    ]
   })
 }
 
-// 创建分数表格
-function createScoreTable(items: Array<{label: string; value: string}>): Table {
-  const rows = items.map(
-    (item) =>
-      new TableRow({
-        children: [
-          new TableCell({
-            children: [new Paragraph({text: item.label})],
-            width: {size: 30, type: WidthType.PERCENTAGE}
-          }),
-          new TableCell({
-            children: [new Paragraph({text: item.value})],
-            width: {size: 70, type: WidthType.PERCENTAGE}
-          })
-        ]
-      })
+// 生成素质拓展部分表格
+function createQualityTable(data: ReportData['quality']) {
+  const rows: TableRow[] = []
+
+  // 表头
+  rows.push(
+    new TableRow({
+      children: [
+        createCell('类型', {bold: true, center: true}),
+        createCell('名称', {bold: true, center: true}),
+        createCell('级别/职务', {bold: true, center: true}),
+        createCell('时间', {bold: true, center: true}),
+        createCell('时长/排名', {bold: true, center: true}),
+        createCell('评分', {bold: true, center: true})
+      ]
+    })
   )
 
+  // 集体活动
+  data.collectiveActivities.forEach((item) => {
+    rows.push(
+      new TableRow({
+        children: [
+          createCell('集体活动'),
+          createCell(item.activityName),
+          createCell(item.level),
+          createCell(item.date),
+          createCell(item.hours ? `${item.hours}小时` : ''),
+          createCell(item.score.toFixed(2), {center: true})
+        ]
+      })
+    )
+  })
+
+  // 社会工作
+  data.socialWork.forEach((item) => {
+    rows.push(
+      new TableRow({
+        children: [
+          createCell('社会工作'),
+          createCell(item.roleName),
+          createCell(`${item.level} - ${item.department}`),
+          createCell(`${item.startDate} 至 ${item.endDate}`),
+          createCell(item.roleName),
+          createCell(item.score.toFixed(2), {center: true})
+        ]
+      })
+    )
+  })
+
+  // 荣誉获奖
+  data.honors.forEach((item) => {
+    rows.push(
+      new TableRow({
+        children: [
+          createCell('荣誉获奖'),
+          createCell(item.honorName),
+          createCell(item.level),
+          createCell(item.date),
+          createCell(item.ranking ?? ''),
+          createCell(item.score.toFixed(2), {center: true})
+        ]
+      })
+    )
+  })
+
   return new Table({
+    width: {
+      size: 100,
+      type: WidthType.PERCENTAGE
+    },
     rows,
-    width: {size: 100, type: WidthType.PERCENTAGE},
     borders: {
-      top: {style: BorderStyle.SINGLE, size: 1},
-      bottom: {style: BorderStyle.SINGLE, size: 1},
-      left: {style: BorderStyle.SINGLE, size: 1},
-      right: {style: BorderStyle.SINGLE, size: 1},
-      insideHorizontal: {style: BorderStyle.SINGLE, size: 1},
-      insideVertical: {style: BorderStyle.SINGLE, size: 1}
+      top: {style: BorderStyle.SINGLE, size: 1, color: '000000'},
+      bottom: {style: BorderStyle.SINGLE, size: 1, color: '000000'},
+      left: {style: BorderStyle.SINGLE, size: 1, color: '000000'},
+      right: {style: BorderStyle.SINGLE, size: 1, color: '000000'},
+      insideHorizontal: {style: BorderStyle.SINGLE, size: 1, color: '000000'},
+      insideVertical: {style: BorderStyle.SINGLE, size: 1, color: '000000'}
     }
   })
 }
 
-// 生成Word文档
+// 生成劳育部分表格
+function createLaborTable(data: ReportData['labor']) {
+  const rows: TableRow[] = []
+
+  // 表头
+  rows.push(
+    new TableRow({
+      children: [
+        createCell('活动名称', {bold: true, center: true}),
+        createCell('时间', {bold: true, center: true}),
+        createCell('地点', {bold: true, center: true}),
+        createCell('时长', {bold: true, center: true}),
+        createCell('评分', {bold: true, center: true})
+      ]
+    })
+  )
+
+  data.activities.forEach((item) => {
+    rows.push(
+      new TableRow({
+        children: [
+          createCell(item.activityName),
+          createCell(item.date),
+          createCell(item.campus),
+          createCell(`${item.hours}小时`),
+          createCell(item.score.toFixed(2), {center: true})
+        ]
+      })
+    )
+  })
+
+  return new Table({
+    width: {
+      size: 100,
+      type: WidthType.PERCENTAGE
+    },
+    rows,
+    borders: {
+      top: {style: BorderStyle.SINGLE, size: 1, color: '000000'},
+      bottom: {style: BorderStyle.SINGLE, size: 1, color: '000000'},
+      left: {style: BorderStyle.SINGLE, size: 1, color: '000000'},
+      right: {style: BorderStyle.SINGLE, size: 1, color: '000000'},
+      insideHorizontal: {style: BorderStyle.SINGLE, size: 1, color: '000000'},
+      insideVertical: {style: BorderStyle.SINGLE, size: 1, color: '000000'}
+    }
+  })
+}
+
+// 生成 Word 文档
 async function generateWordDocument(data: ReportData): Promise<Uint8Array> {
   const sections: Paragraph[] = []
 
-  // 文档标题
-  sections.push(createHeading('综合测评报告', HeadingLevel.HEADING_1))
+  // 标题
+  sections.push(
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: '综合测评报告',
+          bold: true,
+          size: 32
+        })
+      ],
+      spacing: {after: 300},
+      alignment: AlignmentType.CENTER
+    })
+  )
+
+  // 基本信息
+  sections.push(createHeading('一、基本信息', HeadingLevel.HEADING_2))
   sections.push(createParagraph(`学生姓名：${data.studentName}`))
   sections.push(createParagraph(`学号：${data.studentId}`))
-  sections.push(createParagraph(`生成时间：${new Date(data.generatedAt).toLocaleString('zh-CN')}`))
-  sections.push(new Paragraph({text: ''})) // 空行
 
-  // 素质拓展测评部分
-  sections.push(createHeading('一、素质拓展测评', HeadingLevel.HEADING_2))
+  // 素质拓展部分
+  sections.push(createHeading('二、素质拓展测评成绩', HeadingLevel.HEADING_2))
+  sections.push(createParagraph(`总分：${data.quality.totalScore.toFixed(2)}分`, true))
+  sections.push(
+    createParagraph(
+      `其中：集体活动分 ${data.quality.collectiveScore.toFixed(
+        2
+      )} 分，社会工作分 ${data.quality.socialScore.toFixed(
+        2
+      )} 分，荣誉获奖分 ${data.quality.honorScore.toFixed(2)} 分。`
+    )
+  )
 
-  // 集体活动
-  if (data.quality.collectiveActivities.length > 0) {
-    sections.push(createHeading('（一）集体活动', HeadingLevel.HEADING_3))
-    for (const activity of data.quality.collectiveActivities) {
-      sections.push(createParagraph(`活动名称：${activity.activityName}`, true))
-      sections.push(createParagraph(`活动级别：${activity.level}`))
-      sections.push(createParagraph(`活动日期：${activity.date}`))
-      sections.push(createParagraph(`得分：${activity.score}分`))
+  sections.push(createParagraph('详细记录如下：'))
+  sections.push(createParagraph(''))
+  sections.push(createParagraph('（一）集体活动、社会工作及荣誉获奖情况：'))
+  sections.push(createParagraph(''))
 
-      // 添加证明图片
-      if (activity.proofImages && activity.proofImages.length > 0) {
-        sections.push(createParagraph('证明材料：'))
-        for (const imageUrl of activity.proofImages) {
-          const imageParagraph = await createImageParagraph(imageUrl)
-          if (imageParagraph) sections.push(imageParagraph)
-        }
-      }
-      sections.push(new Paragraph({text: ''})) // 空行
-    }
-    sections.push(createParagraph(`集体活动总分：${data.quality.collectiveScore}分`, true))
-    sections.push(new Paragraph({text: ''}))
-  }
+  sections.push(createParagraph('1. 集体活动、社会工作及荣誉获奖明细表：'))
+  sections.push(createParagraph(''))
+  sections.push(createQualityTable(data.quality) as any)
+  sections.push(createParagraph(''))
 
-  // 社会工作
-  if (data.quality.socialWorks.length > 0) {
-    sections.push(createHeading('（二）社会工作', HeadingLevel.HEADING_3))
-    for (const work of data.quality.socialWorks) {
-      sections.push(createParagraph(`职务名称：${work.positionName}`, true))
-      sections.push(createParagraph(`职务级别：${work.level}`))
-      sections.push(createParagraph(`任职时间：${work.startDate} 至 ${work.endDate}`))
-      sections.push(createParagraph(`得分：${work.score}分`))
+  // 劳育部分
+  sections.push(createHeading('三、劳育评价成绩', HeadingLevel.HEADING_2))
+  sections.push(createParagraph(`总时长：${data.labor.totalHours}小时`, true))
+  sections.push(createParagraph(`劳育评价总分：${data.labor.totalScore}分`, true))
 
-      // 添加证明图片
-      if (work.proofImages && work.proofImages.length > 0) {
-        sections.push(createParagraph('证明材料：'))
-        for (const imageUrl of work.proofImages) {
-          const imageParagraph = await createImageParagraph(imageUrl)
-          if (imageParagraph) sections.push(imageParagraph)
-        }
-      }
-      sections.push(new Paragraph({text: ''}))
-    }
-    sections.push(createParagraph(`社会工作总分：${data.quality.socialScore}分`, true))
-    sections.push(new Paragraph({text: ''}))
-  }
-
-  // 荣誉获奖
-  if (data.quality.honorAwards.length > 0) {
-    sections.push(createHeading('（三）荣誉获奖', HeadingLevel.HEADING_3))
-    for (const award of data.quality.honorAwards) {
-      sections.push(createParagraph(`奖项名称：${award.awardName}`, true))
-      sections.push(createParagraph(`奖项类别：${award.category}`))
-      sections.push(createParagraph(`奖项级别：${award.level}`))
-      sections.push(createParagraph(`获奖日期：${award.date}`))
-      if (award.ranking) {
-        sections.push(createParagraph(`排名：${award.ranking}`))
-      }
-      sections.push(createParagraph(`得分：${award.score}分`))
-
-      // 添加证书图片
-      if (award.certificateImages && award.certificateImages.length > 0) {
-        sections.push(createParagraph('证书材料：'))
-        for (const imageUrl of award.certificateImages) {
-          const imageParagraph = await createImageParagraph(imageUrl)
-          if (imageParagraph) sections.push(imageParagraph)
-        }
-      }
-      sections.push(new Paragraph({text: ''}))
-    }
-    sections.push(createParagraph(`荣誉获奖总分：${data.quality.honorScore}分`, true))
-    sections.push(new Paragraph({text: ''}))
-  }
-
-  sections.push(createParagraph(`素质拓展测评总分：${data.quality.totalScore}分`, true))
-  sections.push(new Paragraph({text: ''}))
-
-  // 劳育评价部分
-  if (data.labor.activities.length > 0) {
-    sections.push(createHeading('二、劳育评价', HeadingLevel.HEADING_2))
-
-    for (const activity of data.labor.activities) {
-      sections.push(createParagraph(`活动名称：${activity.activityName}`, true))
-      sections.push(createParagraph(`活动类别：${activity.category}`))
-      sections.push(createParagraph(`活动类型：${activity.type}`))
-      sections.push(createParagraph(`得分：${activity.score}分`))
-
-      // 添加证明图片
-      if (activity.proofImages && activity.proofImages.length > 0) {
-        sections.push(createParagraph('证明材料：'))
-        for (const imageUrl of activity.proofImages) {
-          const imageParagraph = await createImageParagraph(imageUrl)
-          if (imageParagraph) sections.push(imageParagraph)
-        }
-      }
-      sections.push(new Paragraph({text: ''}))
-    }
-
-    // 分类得分统计
-    sections.push(createParagraph('分类得分统计：', true))
-    for (const [category, score] of Object.entries(data.labor.categoryScores)) {
-      sections.push(createParagraph(`${category}：${score}分`))
-    }
-    sections.push(new Paragraph({text: ''}))
-    sections.push(createParagraph(`劳育评价总分：${data.labor.totalScore}分`, true))
-  }
+  sections.push(createParagraph('详细记录如下：'))
+  sections.push(createParagraph(''))
+  sections.push(createParagraph('1. 劳育活动明细表：'))
+  sections.push(createParagraph(''))
+  sections.push(createLaborTable(data.labor) as any)
 
   // 创建文档
   const doc = new Document({
@@ -289,11 +316,10 @@ async function generateWordDocument(data: ReportData): Promise<Uint8Array> {
 
   // 生成文档
   const buffer = await Packer.toBuffer(doc)
-  return new Uint8Array(buffer)
+  return buffer
 }
 
-serve(async (req) => {
-  // 处理CORS预检请求
+serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', {headers: corsHeaders})
   }
@@ -305,19 +331,25 @@ serve(async (req) => {
     // 生成Word文档
     const docBuffer = await generateWordDocument(data)
 
+    // 生成一个只包含 ASCII 字符的安全文件名（避免 Edge Runtime ByteString 错误）
+    const safeFileName = `report_${Date.now()}.docx`
+
     // 返回文档
     return new Response(docBuffer, {
       headers: {
         ...corsHeaders,
         'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'Content-Disposition': `attachment; filename="综合测评报告_${data.studentName}_${Date.now()}.docx"`
+        'Content-Disposition': `attachment; filename="${safeFileName}"`
       }
     })
   } catch (error) {
     console.error('生成文档失败:', error)
-    return new Response(JSON.stringify({error: error.message}), {
+    return new Response(JSON.stringify({error: (error as Error).message}), {
       status: 500,
-      headers: {...corsHeaders, 'Content-Type': 'application/json'}
+      headers: {
+        ...corsHeaders,
+        'Content-Type': 'application/json'
+      }
     })
   }
 })

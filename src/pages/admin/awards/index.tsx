@@ -5,6 +5,7 @@ import type React from 'react'
 import {useCallback, useState} from 'react'
 import {createAwardCatalog, getAwardCatalog, getCurrentUser} from '@/db/api'
 import type {AwardCatalog} from '@/db/types'
+import axios from 'axios';
 
 const AwardCatalogPage: React.FC = () => {
   const {user} = useAuth({guard: true})

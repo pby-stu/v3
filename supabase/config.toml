@@ -1,2 +1,3 @@
-[auth.email]
-enable_confirmations = true
+[supabase]
+url ="https://aozbjxtzuehpngkmjahc.supabase.co"
+key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvemJqeHR6dWVocG5na21qYWhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU2MjE2MjUsImV4cCI6MjA4MTE5NzYyNX0.4Mt45AfJh2JsjHUQ79QBBXh1UC6u6YjAmXS1qfOlDc0"
